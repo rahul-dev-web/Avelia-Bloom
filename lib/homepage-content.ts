@@ -14,24 +14,28 @@ export const homepageContent = {
 export const collectionHighlights = [
   {
     name: "Black Vibes",
+    slug: "black-vibes",
     description: "A darker mood, made to go with your everyday.",
     tone: "black",
     note: "The black edit",
   },
   {
     name: "Double Take",
+    slug: "double-take",
     description: "Two-tone directions with a little contrast.",
     tone: "contrast",
     note: "The two-tone edit",
   },
   {
     name: "Beige Mood",
+    slug: "beige-mood",
     description: "Soft neutrals for a quieter kind of statement.",
     tone: "beige",
     note: "The neutral edit",
   },
   {
     name: "Vibe It Your Way",
+    slug: "vibe-it-your-way",
     description: "A space for ideas that feel personal.",
     tone: "custom",
     note: "Your idea, your vibe",
