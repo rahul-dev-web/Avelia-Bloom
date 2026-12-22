@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export default function Home() {
   return (
     <main className="site-shell">
@@ -6,13 +8,20 @@ export default function Home() {
       </div>
 
       <header className="site-header">
-        <h1 className="wordmark">AVELIA BLOOM</h1>
+        <Image
+          className="brand-logo"
+          src="/avelia-bloom-logo.webp"
+          alt="Avelia Bloom — Carry love, Carry vibe"
+          width={300}
+          height={70}
+          priority
+        />
       </header>
 
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-content">
           <p className="eyebrow">Carry love, Carry vibe</p>
-          <h2 id="hero-title">A little more you, in every carry.</h2>
+          <h1 id="hero-title">A little more you, in every carry.</h1>
           <p className="hero-copy">
             Thoughtful canvas carry for the everyday — expressive, easy, and
             made to move with your mood.
@@ -24,7 +33,7 @@ export default function Home() {
       </section>
 
       <section className="brand-note" id="our-approach">
-        <h3>Everyday carry, with a little more feeling.</h3>
+        <h2>Everyday carry, with a little more feeling.</h2>
         <p>
           This is the starting point for Avelia Bloom. The storefront,
           collections, product details, and shopping experience will be built
