@@ -91,6 +91,10 @@ export function getProductsForCollection(slug: string) {
   return getActiveProducts().filter((product) => product.collectionSlugs.includes(slug));
 }
 
+export function getActiveProductBySlug(slug: string) {
+  return getActiveProducts().find((product) => product.slug === slug);
+}
+
 export function formatPrice(paise: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
