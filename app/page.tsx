@@ -20,7 +20,7 @@ export default function Home() {
               <p className="eyebrow">{homepageContent.heroEyebrow}</p>
               <h1 id="hero-title">{homepageContent.heroTitle}</h1>
               <p className="hero-description">{homepageContent.heroBody}</p>
-              <Link className="button button-dark" href="#collections">
+              <Link className="button button-dark" href="/shop">
                 Explore the edits <span aria-hidden="true">↗</span>
               </Link>
               <p className="hero-caption">Avelia Bloom · Everyday, your way</p>
@@ -64,15 +64,15 @@ export default function Home() {
               <h2 id="collections-title">A vibe for every version of you.</h2>
             </div>
             <p className="section-aside">
-              Four directions. One everyday essential. Collection shopping will
-              open when the catalogue is ready.
+              Four directions. One everyday essential. Browse each edit; product listings will appear as approved designs are added.
             </p>
           </div>
 
           <div className="collection-grid">
             {collectionHighlights.map((collection, index) => (
-              <article
-                className={`collection-card collection-card-${collection.tone}`}
+              <Link
+                className={`collection-card collection-card-link collection-card-${collection.tone}`}
+                href={`/collections/${collection.slug}`}
                 key={collection.name}
               >
                 <div className="collection-card-top">
@@ -89,9 +89,9 @@ export default function Home() {
                 <div className="collection-card-copy">
                   <h3>{collection.name}</h3>
                   <p>{collection.description}</p>
-                  <span className="text-link">Collection preview <span aria-hidden="true">↗</span></span>
+                  <span className="text-link">Explore collection <span aria-hidden="true">↗</span></span>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
