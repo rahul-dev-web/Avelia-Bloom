@@ -53,4 +53,9 @@ The Local Business Demo Studio repository is reference-only. Do not add Avelia r
 
 ## Current status
 
-Phase 1 standalone app foundation is complete. GitHub Actions CI run [#1](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51046424398) passed on 22 December 2026. The current homepage is a lightweight shell for validating the app structure and provisional design tokens; it is not the completed storefront. Product prices, stock, shipping offers, reviews, payment, shipping, and WhatsApp integrations must not be invented or activated without owner-approved inputs.
+- **Phase 1:** standalone app foundation and approved logo integration are committed. GitHub Actions CI passed for commit `2f826d1`.
+- **Phase 2:** responsive homepage and informational page shells are implemented in the current storefront batch. The hero and product-card artwork are CSS concept illustrations only; they are not product photographs or sellable catalogue records.
+- **Still pending:** approved lifestyle/product photography, mobile/desktop browser visual QA, reproducible-install hardening with a committed lockfile and `npm ci`, and the next CI result for the Phase 2 commit.
+- **Not implemented:** product catalogue, live inventory, shopping cart, checkout, payment, admin, invoice, shipping, order tracking, or WhatsApp integrations.
+
+Product prices, stock, shipping offers, reviews, delivery promises, and policies must not be invented or activated without owner-approved inputs.
