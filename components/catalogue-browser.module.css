@@ -1,0 +1,135 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr));
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1.2rem;
+  border: 1px solid rgb(73 43 31 / 13%);
+  background: #f2e8dd;
+}
+
+.toolbarScoped {
+  grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(150px, 1fr));
+}
+
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  color: var(--espresso);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgb(73 43 31 / 24%);
+  border-radius: 0;
+  background: #fffaf5;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.field input::placeholder {
+  color: #82766d;
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: 2px;
+}
+
+.field select:disabled {
+  background: #e8ded3;
+  color: #82766d;
+  cursor: not-allowed;
+}
+
+.toolbarFooter {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.25rem;
+}
+
+.toolbarFooter p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+.clearButton,
+.emptyClearButton {
+  min-height: 38px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--espresso);
+  background: transparent;
+  color: var(--espresso);
+  cursor: pointer;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.clearButton:hover:not(:disabled),
+.emptyClearButton:hover {
+  background: var(--espresso);
+  color: #fff;
+}
+
+.clearButton:disabled {
+  border-color: rgb(73 43 31 / 18%);
+  color: #91847a;
+  cursor: not-allowed;
+}
+
+.clearButton:focus-visible,
+.emptyClearButton:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: 3px;
+}
+
+.emptyClearButton {
+  margin-top: 1.4rem;
+}
+
+@media (max-width: 900px) {
+  .toolbar,
+  .toolbarScoped {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .toolbar,
+  .toolbarScoped {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+    padding: 0.9rem;
+  }
+
+  .toolbarFooter {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .clearButton {
+    width: 100%;
+  }
+}

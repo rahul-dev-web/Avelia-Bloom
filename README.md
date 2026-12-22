@@ -25,7 +25,7 @@ Standalone ecommerce storefront for AVELIA BLOOM — “Carry love, Carry vibe�
    ```
 
 3. Copy `.env.example` to `.env.local` when local environment variables are needed.
-4. Start the development server:
+4. Start the development server.
 
    ```bash
    npm run dev
@@ -58,7 +58,8 @@ The Local Business Demo Studio repository is reference-only. Do not add Avelia r
 - **Phase 2 follow-ups:** replace the clearly labelled CSS concept illustrations with approved lifestyle/product photography and perform mobile/desktop browser visual QA.
 - **Phase 3 (batch 1):** added typed catalogue/variant contracts, the four data-driven collection definitions, Shop All and collection landing routes, reusable product cards, and desktop/mobile collection navigation.
 - **Phase 3 (batch 2):** added a dynamic product detail route with variant selection, variant-aware gallery, thumbnail selection, quantity controls and inventory-state messaging. Add to bag remains disabled until the Phase 5 cart/checkout workflow exists. No saleable products are seeded until owner-approved product data is supplied.
+- **Phase 3 (batch 3):** added shared client-side catalogue search and filters for product/variant text, collection, colour and availability. Options are derived from the approved product data; colour and availability controls remain disabled until matching product variants/inventory data exist. Shop All and product collections share the same filter component.
 - **Engineering hardening:** add a committed lockfile and switch CI to `npm ci`; review the non-blocking ESLint support and GitHub Actions Node runtime warnings in run #4.
-- **Still pending:** approved catalogue product records and photography, live inventory, shopping cart, checkout, payment, admin, invoice, shipping, order tracking, and WhatsApp integrations. Phase 3 catalogue and product-detail UI foundations are code-complete only; the product list remains empty until owner-approved data is supplied.
+- **Still pending:** approved catalogue product records and photography, browser-based interaction QA against real product records, lockfile/CI hardening, live inventory, shopping cart, checkout, payment, admin, invoice, shipping, order tracking, and WhatsApp integrations. The list remains empty until owner-approved data is supplied.
 
 Product prices, stock, shipping offers, reviews, delivery promises, and policies must not be invented or activated without owner-approved inputs.

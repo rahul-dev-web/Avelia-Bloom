@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CatalogueProductCard } from "../../../components/catalogue-product-card";
+import { CatalogueBrowser } from "../../../components/catalogue-browser";
 import { SiteFooter } from "../../../components/site-footer";
 import { SiteHeader } from "../../../components/site-header";
 import { collectionDefinitions, getCollectionBySlug, getProductsForCollection } from "../../../lib/catalogue";
@@ -41,31 +41,23 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           <p className="catalogue-rule">{collection.menuDescription}</p>
           {collection.classificationNote ? <p className="catalogue-note">{collection.classificationNote}</p> : null}
         </div>
-        <section className="catalogue-results page-width" aria-labelledby="collection-results-title">
-          <div className="catalogue-results-heading">
-            <h2 id="collection-results-title">{collection.kind === "customisation" ? "Make it yours" : "In this edit"}</h2>
-            <span>{products.length} products</span>
-          </div>
-          {collection.kind === "customisation" ? (
+
+        {collection.kind === "customisation" ? (
+          <section className="catalogue-results page-width" aria-labelledby="collection-results-title">
+            <div className="catalogue-results-heading">
+              <h2 id="collection-results-title">Make it yours</h2>
+              <span>0 products</span>
+            </div>
             <div className="catalogue-empty-state">
               <p className="eyebrow">A personal touch</p>
               <h2>Customisation is being planned.</h2>
               <p>The available options, design approval process, custom pricing and timelines still need to be confirmed. Custom orders are not being accepted through this page yet.</p>
               <Link className="text-link" href="/contact">Contact Avelia <span aria-hidden="true">↗</span></Link>
             </div>
-          ) : products.length > 0 ? (
-            <div className="catalogue-product-grid">
-              {products.map((product) => <CatalogueProductCard key={product.id} product={product} />)}
-            </div>
-          ) : (
-            <div className="catalogue-empty-state">
-              <p className="eyebrow">Coming into focus</p>
-              <h2>No approved designs are published here yet.</h2>
-              <p>This collection will show products only after their colour, design, photographs, price and availability are confirmed.</p>
-              <Link className="text-link" href="/shop">Browse all collections <span aria-hidden="true">↗</span></Link>
-            </div>
-          )}
-        </section>
+          </section>
+        ) : (
+          <CatalogueBrowser products={products} collectionSlug={slug} />
+        )}
       </main>
       <SiteFooter />
     </div>
