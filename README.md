@@ -59,6 +59,6 @@ The Local Business Demo Studio repository is reference-only. Do not add Avelia r
 - **Phase 3 (batch 1):** added typed catalogue/variant contracts, the four data-driven collection definitions, Shop All and collection landing routes, reusable product cards, and desktop/mobile collection navigation.
 - **Phase 3 (batch 2):** added a dynamic product detail route with variant selection, variant-aware gallery, thumbnail selection, quantity controls and inventory-state messaging. Add to bag remains disabled until the Phase 5 cart/checkout workflow exists. No saleable products are seeded until owner-approved product data is supplied.
 - **Engineering hardening:** add a committed lockfile and switch CI to `npm ci`; review the non-blocking ESLint support and GitHub Actions Node runtime warnings in run #4.
-- **Not implemented:** product catalogue, live inventory, shopping cart, checkout, payment, admin, invoice, shipping, order tracking, or WhatsApp integrations.
+- **Still pending:** approved catalogue product records and photography, live inventory, shopping cart, checkout, payment, admin, invoice, shipping, order tracking, and WhatsApp integrations. Phase 3 catalogue and product-detail UI foundations are code-complete only; the product list remains empty until owner-approved data is supplied.
 
 Product prices, stock, shipping offers, reviews, delivery promises, and policies must not be invented or activated without owner-approved inputs.
