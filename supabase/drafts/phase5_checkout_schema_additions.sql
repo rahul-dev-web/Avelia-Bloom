@@ -61,7 +61,7 @@ begin
         or public_tracking_token_expires_at > public_tracking_token_issued_at
       );
   end if;
-end
+end;
 $block$;
 
 -- public_tracking_token_hash already exists in the Phase 4 draft and must
@@ -222,7 +222,7 @@ begin
         )
       );
   end if;
-end
+end;
 $block$;
 
 create unique index if not exists payments_reference_scope_unique
