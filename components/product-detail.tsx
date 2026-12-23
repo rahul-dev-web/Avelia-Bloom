@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { useCart } from "./cart-provider";
 import {
   collectionDefinitions,
   formatPrice,
@@ -23,6 +24,8 @@ export function ProductDetail({ product }: { product: CatalogueProduct }) {
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [cartNotice, setCartNotice] = useState("");
+  const { addItem } = useCart();
   const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId);
   const gallery: ProductMedia[] = selectedVariant?.media.length ? selectedVariant.media : product.media;
   const activeImage = gallery[activeImageIndex] ?? gallery[0];
@@ -30,6 +33,13 @@ export function ProductDetail({ product }: { product: CatalogueProduct }) {
   const maxQuantity = selectedVariant?.inventoryQuantity ?? null;
   const canIncrease = !unavailable && (maxQuantity === null || quantity < maxQuantity);
   const price = selectedVariant?.pricePaise ?? null;
+  const canAddToCart = Boolean(
+    selectedVariant &&
+    price !== null &&
+    price >= 0 &&
+    selectedVariant.inventoryQuantity !== 0 &&
+    (selectedVariant.inventoryStatus === "in_stock" || selectedVariant.inventoryStatus === "made_to_order"),
+  );
 
   function chooseVariant(variant: ProductVariant) {
     setSelectedVariantId(variant.id);
@@ -113,8 +123,18 @@ export function ProductDetail({ product }: { product: CatalogueProduct }) {
           </div>
         </div>
 
-        <button className="button button-dark product-add-button" type="button" disabled>Add to bag — coming in a later phase</button>
-        <p className="product-cart-note">Product discovery is active; cart and checkout are scheduled for Phase 5. No order can be placed from this page yet.</p>
+        <button
+          className="button button-dark product-add-button"
+          type="button"
+          disabled={!canAddToCart}
+          onClick={() => {
+            const added = selectedVariant ? addItem(product.id, selectedVariant.id, quantity) : false;
+            setCartNotice(added ? `${quantity} ${quantity === 1 ? "item" : "items"} added to your bag.` : "This option cannot be added right now.");
+          }}
+        >Add to bag</button>
+        <p className="product-cart-note" aria-live="polite">
+          {cartNotice || (canAddToCart ? "Your selection is ready to add to your bag." : "Add to bag becomes available when an approved price and sellable inventory are set.")}
+        </p>
 
         {product.collectionSlugs.length > 0 ? (
           <div className="product-collection-tags">

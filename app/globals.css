@@ -477,7 +477,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .quantity-control button { width: 42px; height: 40px; border: 0; background: transparent; color: var(--espresso); cursor: pointer; font-size: 1.1rem; }
 .quantity-control button:disabled { color: #b7aa9e; cursor: not-allowed; }
 .quantity-control output { min-width: 38px; color: var(--espresso); font-size: 0.78rem; text-align: center; }
-.product-add-button { width: 100%; margin-top: 1.5rem; opacity: 0.62; cursor: not-allowed; }
+.product-add-button { width: 100%; margin-top: 1.5rem; }
+.product-add-button:disabled { opacity: 0.62; cursor: not-allowed; }
 .product-add-button:disabled:hover { transform: none; }
 .product-cart-note { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.69rem; line-height: 1.7; }
 .product-collection-tags { margin-top: 1.8rem; }

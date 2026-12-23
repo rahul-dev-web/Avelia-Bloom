@@ -1,0 +1,26 @@
+.page { padding: clamp(3rem, 7vw, 6rem) 0; }
+.heading { max-width: 720px; margin-bottom: 2.2rem; }
+.heading h1 { margin: 0.4rem 0 0; color: var(--espresso); font-family: var(--font-display); font-size: clamp(2.7rem, 6vw, 5rem); font-weight: 400; letter-spacing: -0.06em; }
+.heading p:last-child { color: var(--muted); font-size: 0.88rem; line-height: 1.8; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.75fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.panel { padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid rgb(73 43 31 / 16%); background: rgb(255 255 255 / 45%); }
+.panel h2 { margin: 0 0 1rem; color: var(--espresso); font-family: var(--font-display); font-size: 1.9rem; font-weight: 400; }
+.status { margin: 0 0 1.5rem; padding: 1rem; border-left: 3px solid var(--espresso); background: rgb(73 43 31 / 6%); color: var(--espresso); font-size: 0.74rem; line-height: 1.8; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.field { display: grid; gap: 0.45rem; color: var(--espresso); font-size: 0.7rem; letter-spacing: 0.04em; }
+.fieldWide { grid-column: 1 / -1; }
+.field input, .field textarea { width: 100%; min-height: 44px; padding: 0.7rem; border: 1px solid rgb(73 43 31 / 20%); background: white; color: var(--espresso); font: inherit; letter-spacing: 0; }
+.field textarea { min-height: 82px; resize: vertical; }
+.disabledFields { opacity: 0.54; }
+.submit { width: 100%; min-height: 48px; margin-top: 1.3rem; border: 0; background: #b9ada2; color: white; font-size: 0.67rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: not-allowed; }
+.summaryRow { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid rgb(73 43 31 / 15%); color: var(--muted); font-size: 0.74rem; }
+.summaryRow strong { color: var(--espresso); }
+.summaryNote { color: var(--muted); font-size: 0.68rem; line-height: 1.7; }
+.back { display: inline-block; margin-top: 1.2rem; color: var(--espresso); font-size: 0.72rem; }
+.empty { padding: 1.6rem; background: var(--warm-cream); color: var(--espresso); }
+.empty p { color: var(--muted); font-size: 0.8rem; line-height: 1.7; }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr; }
+  .fields { grid-template-columns: 1fr; }
+  .fieldWide { grid-column: auto; }
+}

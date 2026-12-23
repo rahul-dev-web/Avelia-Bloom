@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { collectionDefinitions } from "../lib/catalogue";
+import { CartHeaderLink } from "./cart-header-link";
 
 const informationNavigation = [
   { label: "Our story", href: "/about" },
@@ -34,6 +35,7 @@ export function SiteHeader() {
           </div>
         </details>
         {informationNavigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+        <CartHeaderLink />
       </nav>
       <details className="mobile-menu">
         <summary aria-label="Open navigation menu"><span>Menu</span><span className="menu-mark" aria-hidden="true">+</span></summary>
@@ -46,6 +48,7 @@ export function SiteHeader() {
           <Link href="/faqs">FAQs</Link>
           <Link href="/shipping-returns">Shipping &amp; returns</Link>
           <Link href="/contact">Contact</Link>
+          <CartHeaderLink mobile />
         </nav>
       </details>
     </header>
