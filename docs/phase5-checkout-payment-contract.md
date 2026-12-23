@@ -145,3 +145,19 @@ Do not enable the checkout form or order endpoint until all are true:
 5. Payment verification and admin authorization are active and tested.
 6. Privacy, rate-limit, upload and public tracking tests pass.
 7. End-to-end browser QA succeeds with approved products and real configuration.
+
+
+## 9. Phase 5 schema amendment — 24 December 2026
+
+The separate draft supabase/drafts/phase5_checkout_schema_additions.sql now records the schema structures identified above without modifying the Phase 4 base draft. It adds:
+
+- idempotency keys with a server-generated request fingerprint and resulting order reference;
+- inventory reservation rows with explicit expiry and terminal states;
+- owner-managed six-digit PIN serviceability and shipping-fee rules, with no seed values;
+- a single owner-managed UPI profile that remains disabled until verified;
+- payment-reference uniqueness within an explicit owner-configured account/provider scope;
+- tracking-token issue, expiry, revocation and version metadata.
+
+The accompanying docs/phase5-verification-plan.md lists the database, transaction, duplicate/concurrent request, inventory, payment, tracking, privacy and RLS acceptance tests.
+
+**Important:** these are still design drafts. They have not been applied to Postgres, and the SQL has not been validated by Supabase CLI. The next operational step is intentionally deferred until the owner provisions the project near Phase 10. The Phase 5 UI remains disabled and no orders or payments are accepted.
