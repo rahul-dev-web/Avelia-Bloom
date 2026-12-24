@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStoreAdmin } from "../../../lib/auth/admin";
 import { generateInvoicePdf } from "../../../lib/invoices/generate";
+import { createServiceClient } from "../../../lib/supabase/service";
 
 function field(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -216,10 +217,13 @@ export async function reviewPayment(formData: FormData) {
   if (decision === "approve" && data && typeof data === "object" && !Array.isArray(data)) {
     const orderId = (data as Record<string, unknown>).order_id;
     if (typeof orderId === "string") {
-      const { data: queued } = await supabase.rpc("admin_issue_invoice", { p_order_id: orderId });
-      if (queued && typeof queued === "object" && !Array.isArray(queued)) {
-        const invoiceId = (queued as Record<string, unknown>).invoice_id;
-        if (typeof invoiceId === "string") await generateInvoicePdf(invoiceId);
+      const service = createServiceClient();
+      if (service) {
+        const { data: queued } = await service.rpc("admin_issue_invoice", { p_order_id: orderId });
+        if (queued && typeof queued === "object" && !Array.isArray(queued)) {
+          const invoiceId = (queued as Record<string, unknown>).invoice_id;
+          if (typeof invoiceId === "string") await generateInvoicePdf(invoiceId);
+        }
       }
     }
   }
@@ -330,10 +334,12 @@ export async function saveInvoiceSettings(formData: FormData) {
 }
 
 export async function issueInvoice(formData: FormData) {
-  const { supabase } = await requireStoreAdmin();
+  await requireStoreAdmin();
   const orderId = field(formData, "orderId");
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) redirect("/admin/invoices?error=order-id");
-  const { data, error } = await supabase.rpc("admin_issue_invoice", { p_order_id: orderId });
+  const service = createServiceClient();
+  if (!service) redirect("/admin/invoices?error=server-secret-missing");
+  const { data, error } = await service.rpc("admin_issue_invoice", { p_order_id: orderId });
   if (error || !data || typeof data !== "object" || Array.isArray(data)) redirect("/admin/invoices?error=issue");
   const result = data as Record<string, unknown>;
   if (typeof result.invoice_id !== "string") {
