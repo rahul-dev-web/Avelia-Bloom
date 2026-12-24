@@ -279,3 +279,20 @@ export async function uploadUpiQr(formData: FormData) {
   revalidatePath("/admin/settings");
   redirect("/admin/settings?qr=" + encodeURIComponent(path) + "&saved=qr");
 }
+
+export async function assignProductCollection(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const categoryId = field(formData, "categoryId");
+  const sortOrder = optionalInteger(field(formData, "sortOrder")) ?? 0;
+  if (!/^[0-9a-f-]{36}$/i.test(productId) || !/^[0-9a-f-]{36}$/i.test(categoryId)) {
+    redirect("/admin/products?error=collection-input");
+  }
+  const { error } = await supabase.from("product_collections").upsert({
+    product_id: productId, category_id: categoryId, sort_order: sortOrder,
+  });
+  if (error) redirect("/admin/products?error=collection-save");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=collection");
+}
