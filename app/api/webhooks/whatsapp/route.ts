@@ -81,8 +81,8 @@ export async function POST(request: NextRequest) {
               error_message: errorMessage || null,
             });
             if (insertError && insertError.code !== "23505") throw new Error("Provider event insert failed.");
-            const update: Record<string, unknown> = {
-              state: status,
+            const update = {
+              state: status as "sent" | "delivered" | "read" | "failed",
               updated_at: new Date().toISOString(),
               last_error: status === "failed" ? (errorMessage || "Meta reported message delivery failure.") : null,
             };
