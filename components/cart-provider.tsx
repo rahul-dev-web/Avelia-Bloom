@@ -5,6 +5,7 @@ import type { CatalogueProduct } from "../lib/catalogue";
 import { CART_STORAGE_KEY, MAX_CART_LINE_QUANTITY, parseCartLines, type CartLine } from "../lib/cart";
 
 interface CartContextValue {
+  products: CatalogueProduct[];
   lines: CartLine[];
   itemCount: number;
   isReady: boolean;
@@ -147,6 +148,7 @@ export function CartProvider({ children, products }: { children: ReactNode; prod
   );
   const value = useMemo(
     () => ({
+      products,
       lines: current.lines, itemCount, isReady: current.isReady,
       addItem, updateQuantity, removeItem,
     }),
