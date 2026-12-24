@@ -154,7 +154,7 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
             })}
           </div>
         </section>
-        <p className={styles.muted}>Scan Push endpoint: /api/webhooks/delhivery. Configure the exact Bearer secret through Delhivery's approved webhook onboarding process.</p>
+        <p className={styles.muted}>Scan Push endpoint: /api/webhooks/delhivery. Configure the exact Bearer secret through Delhivery&apos;s approved webhook onboarding process.</p>
       </main>
     </AdminWorkspaceShell>
   );
