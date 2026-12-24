@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { createServiceClient } from "../../../../lib/supabase/service";
+import { createServiceClient } from "../../../lib/supabase/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
