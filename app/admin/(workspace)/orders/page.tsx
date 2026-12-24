@@ -1,1 +1,58 @@
-import type {Metadata} from "next";import {AdminModuleScreen} from "../../../../components/admin/admin-module-screen";export const metadata:Metadata={title:"Orders",robots:{index:false,follow:false}};export default function Page(){return <AdminModuleScreen section="orders"/>;}
+import type { Metadata } from "next";
+import { AdminWorkspaceShell } from "../../../../components/admin/admin-workspace-shell";
+import styles from "../../../../components/admin/admin-data.module.css";
+import { requireStoreAdmin } from "../../../../lib/auth/admin";
+import { reviewPayment, transitionOrder } from "../actions";
+
+export const metadata: Metadata = { title: "Orders", robots: { index: false, follow: false } };
+const nextStatuses: Record<string, string[]> = {
+  pending_payment: ["cancelled"], paid: ["processing", "refund_pending"],
+  processing: ["shipped", "cancelled", "refund_pending"], shipped: ["delivered", "refund_pending"],
+  delivered: ["refund_pending"], refund_pending: ["refunded"],
+};
+
+export default async function OrdersPage() {
+  const { supabase } = await requireStoreAdmin();
+  const { data: orders } = await supabase.from("orders")
+    .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,payment_status,amount_paise,reference,customer_utr,created_at)")
+    .order("created_at", { ascending: false }).limit(50);
+
+  return (
+    <AdminWorkspaceShell activeSection="orders">
+      <main className={styles.content}>
+        <section className={styles.intro}><p className="eyebrow">Customer purchases</p><h2>Orders</h2><p>Customer records remain private. Payment stays unpaid until an admin verifies the actual bank/UPI receipt. State changes and payment decisions are audited.</p></section>
+        {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and a verified UPI profile.</p> : null}
+        <div className={styles.list}>
+          {(orders ?? []).map((order) => (
+            <article className={styles.panel} key={order.id}>
+              <div className={styles.row}><h3>{order.order_number}</h3><span className={styles.tag}>{order.order_status}</span><span className={styles.tag}>Payment: {order.payment_status}</span></div>
+              <p className={styles.muted}>{order.customer_name} · {order.customer_phone}{order.customer_email ? " · " + order.customer_email : ""} · PIN {order.shipping_pincode}</p>
+              <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Item</th><th>Qty</th><th>Line total</th></tr></thead><tbody>
+                {order.order_items.map((item) => <tr key={item.id}><td>{item.product_name_snapshot} · {item.variant_label_snapshot}</td><td>{item.quantity}</td><td>₹{(item.line_total_paise/100).toFixed(2)}</td></tr>)}
+              </tbody></table></div>
+              <p className={styles.muted}>Subtotal ₹{(order.subtotal_paise/100).toFixed(2)} · Shipping ₹{(order.shipping_paise/100).toFixed(2)} · Total ₹{(order.total_paise/100).toFixed(2)} · {new Date(order.created_at).toLocaleString("en-IN")}</p>
+              <form action={transitionOrder} className={styles.form}>
+                <input type="hidden" name="orderId" value={order.id} />
+                <label className={styles.field}>Next order state<select name="nextStatus" required defaultValue=""><option value="" disabled>Choose transition</option>{(nextStatuses[order.order_status] ?? []).map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+                <label className={styles.field}>Audit note<input name="note" maxLength={240} /></label>
+                <button className={styles.buttonLight} type="submit">Apply transition</button>
+              </form>
+              <hr className={styles.divider} />
+              <h4>Manual UPI payment</h4>
+              {!order.payments.length ? <p className={styles.muted}>No payment record is attached.</p> : order.payments.map((payment) => (
+                <div className={styles.subcard} key={payment.id}>
+                  <p>{payment.payment_status} · ₹{(payment.amount_paise/100).toFixed(2)} · server reference {payment.reference ?? "pending"} · customer UTR {payment.customer_utr ?? "not submitted"}</p>
+                  {payment.payment_status === "submitted" ? <form action={reviewPayment} className={styles.form}>
+                    <input type="hidden" name="paymentId" value={payment.id} />
+                    <label className={styles.field}>Reason (optional)<input name="reason" maxLength={240} /></label>
+                    <div className={styles.row}><button className={styles.button} name="decision" value="approve" type="submit">Verify payment</button><button className={styles.buttonLight} name="decision" value="reject" type="submit">Reject</button></div>
+                  </form> : null}
+                </div>
+              ))}
+            </article>
+          ))}
+        </div>
+      </main>
+    </AdminWorkspaceShell>
+  );
+}
