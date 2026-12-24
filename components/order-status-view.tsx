@@ -11,6 +11,25 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  async function submitProof(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    const formData = new FormData(event.currentTarget);
+    formData.set("trackingToken", token);
+    try {
+      const response = await fetch("/api/payment-proof", { method: "POST", body: formData });
+      if (!response.ok) throw new Error("Upload failed");
+      setMessage("Payment proof uploaded privately. It is visible only to the Avelia admin team.");
+      event.currentTarget.reset();
+    } catch {
+      setMessage("Payment proof could not be uploaded. Check the file type and 5 MB size limit.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitReference(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -45,7 +64,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
         <section className={styles.card}>
           <div className={styles.statusRow}><span>Order status</span><strong>{order.order_status.replaceAll("_", " ")}</strong></div>
           <div className={styles.statusRow}><span>Payment status</span><strong>{paymentStatus.replaceAll("_", " ")}</strong></div>
-          {(paymentStatus === "pending" || paymentStatus === "rejected") ? (
+          {paymentStatus === "pending" ? (
             <form className={styles.form} onSubmit={submitReference}>
               <h2>Submit UPI reference</h2>
               <label>12-digit or bank-provided UTR / reference
@@ -56,7 +75,20 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
               {message ? <p className={styles.message} role="status">{message}</p> : null}
             </form>
           ) : null}
-          {paymentStatus === "submitted" ? <p className={styles.note} role="status">Your payment reference is waiting for manual verification. Do not pay again unless Avelia contacts you.</p> : null}
+          {paymentStatus === "submitted" ? (
+            <>
+              <p className={styles.note} role="status">Your payment reference is waiting for manual verification. Do not pay again unless Avelia contacts you.</p>
+              <form className={styles.form} onSubmit={submitProof}>
+                <h2>Optional payment proof</h2>
+                <label>Receipt or payment screenshot (JPEG, PNG, WebP or PDF · max 5 MB)
+                  <input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+                </label>
+                <button type="submit" disabled={busy}>{busy ? "Uploading securely…" : "Upload private proof"}</button>
+                {message ? <p className={styles.message} role="status">{message}</p> : null}
+              </form>
+            </>
+          ) : null}
+          {paymentStatus === "rejected" ? <p className={styles.message} role="alert">The submitted payment was rejected and its inventory reservation was released. Contact Avelia before starting a new order.</p> : null}
         </section>
         <section className={styles.card}>
           <h2>Shipment timeline</h2>
