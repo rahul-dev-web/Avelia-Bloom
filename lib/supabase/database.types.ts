@@ -1402,8 +1402,8 @@ export type Database = {
       admin_update_customisation_request: {
         Args: {
           p_admin_notes: string
-          p_estimated_lead_days: number
-          p_quoted_price_paise: number
+          p_estimated_lead_days: number | null
+          p_quoted_price_paise: number | null
           p_request_id: string
           p_status: string
         }
@@ -1442,10 +1442,10 @@ export type Database = {
       }
       create_checkout_order: {
         Args: {
-          p_customer_email: string
+          p_customer_email: string | null
           p_customer_name: string
           p_customer_note: string
-          p_customer_phone: string
+          p_customer_phone: string | null
           p_idempotency_key: string
           p_items: Json
           p_order_number: string
@@ -1487,7 +1487,7 @@ export type Database = {
           p_customer_phone: string
           p_design_direction: string
           p_privacy_notice_version: string
-          p_reference_file_path: string
+          p_reference_file_path: string | null
           p_request_code: string
           p_request_type: string
           p_source_ip_hash: string

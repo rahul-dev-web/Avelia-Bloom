@@ -69,9 +69,9 @@ export async function POST(request: NextRequest) {
     p_design_direction: direction,
     p_brief: brief,
     p_customer_name: name,
-    p_customer_email: email || null,
-    p_customer_phone: phone || null,
-    p_reference_file_path: null,
+    p_customer_email: email,
+    p_customer_phone: phone,
+    p_reference_file_path: "",
     p_privacy_notice_version: privacyVersion,
     p_source_ip_hash: sourceIpHash,
   });
