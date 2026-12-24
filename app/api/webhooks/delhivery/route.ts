@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "../../../../lib/supabase/service";
 import { persistDelhiveryPayload } from "../../../../lib/shipping/persist";
+import { dispatchWhatsAppBatch } from "../../../../lib/notifications/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,9 @@ export async function POST(request: NextRequest) {
       const outcome = await persistDelhiveryPayload(service, entry);
       if (outcome.matched) matched += 1;
       inserted += outcome.inserted;
+    }
+    if (inserted > 0) {
+      try { await dispatchWhatsAppBatch(5); } catch { /* Carrier events are already persisted. */ }
     }
     return NextResponse.json({ accepted: true, matched, inserted });
   } catch {

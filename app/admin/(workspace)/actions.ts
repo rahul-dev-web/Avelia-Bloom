@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireStoreAdmin } from "../../../lib/auth/admin";
 import { generateInvoicePdf } from "../../../lib/invoices/generate";
 import { createServiceClient } from "../../../lib/supabase/service";
+import { dispatchWhatsAppBatch } from "../../../lib/notifications/whatsapp";
 
 function field(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -228,6 +229,9 @@ export async function reviewPayment(formData: FormData) {
         }
       }
     }
+  }
+  if (decision === "approve") {
+    try { await dispatchWhatsAppBatch(5); } catch { /* Payment verification must not depend on WhatsApp. */ }
   }
   revalidatePath("/admin/orders");
   revalidatePath("/admin/invoices");

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireStoreAdmin } from "../auth/admin";
 import { createServiceClient } from "../supabase/service";
 import { persistDelhiveryPayload } from "./persist";
+import { dispatchWhatsAppBatch } from "../notifications/whatsapp";
 import {
   calculateDelhiveryFreight,
   cancelDelhiveryShipment,
@@ -270,6 +271,7 @@ export async function refreshDelhiveryShipment(form: FormData) {
       environment(settings.environment), shipment.awb, shipment.provider_reference ?? undefined,
     );
     await persistDelhiveryPayload(service, response, shipment.awb);
+    try { await dispatchWhatsAppBatch(5); } catch { /* Tracking data is already persisted. */ }
     revalidatePath("/admin/shipping");
     revalidatePath("/order/[token]", "page");
     redirect("/admin/shipping?saved=tracking");

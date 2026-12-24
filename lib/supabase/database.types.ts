@@ -312,6 +312,166 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_outbox: {
+        Row: {
+          attempt_count: number
+          body_variables: NonNullable<Json>
+          created_at: string
+          dedupe_key: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          order_id: string
+          processing_started_at: string | null
+          provider_message_id: string | null
+          recipient_e164: string
+          shipment_id: string | null
+          state: string
+          template_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_count?: number
+          body_variables?: NonNullable<Json>
+          created_at?: string
+          dedupe_key: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id: string
+          processing_started_at?: string | null
+          provider_message_id?: string | null
+          recipient_e164: string
+          shipment_id?: string | null
+          state?: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempt_count?: number
+          body_variables?: NonNullable<Json>
+          created_at?: string
+          dedupe_key?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id?: string
+          processing_started_at?: string | null
+          provider_message_id?: string | null
+          recipient_e164?: string
+          shipment_id?: string | null
+          state?: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_outbox_shipment_id_fkey"
+            columns: ["shipment_id"]
+            isOneToOne: false
+            referencedRelation: "shipments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_outbox_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "notification_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_provider_events: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          error_message: string | null
+          event_at: string
+          event_status: string
+          id: string
+          provider_event_key: string
+          provider_message_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          event_at: string
+          event_status: string
+          id?: string
+          provider_event_key: string
+          provider_message_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          error_message?: string | null
+          event_at?: string
+          event_status?: string
+          id?: string
+          provider_event_key?: string
+          provider_message_id?: string | null
+        }
+        Relationships: []
+      }
+      notification_templates: {
+        Row: {
+          category: string
+          components: NonNullable<Json>
+          event_type: string | null
+          id: string
+          is_enabled: boolean
+          language: string
+          last_synced_at: string
+          provider_status: string
+          provider_template_id: string
+          template_name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          components?: NonNullable<Json>
+          event_type?: string | null
+          id?: string
+          is_enabled?: boolean
+          language: string
+          last_synced_at?: string
+          provider_status: string
+          provider_template_id: string
+          template_name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          components?: NonNullable<Json>
+          event_type?: string | null
+          id?: string
+          is_enabled?: boolean
+          language?: string
+          last_synced_at?: string
+          provider_status?: string
+          provider_template_id?: string
+          template_name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           colour_snapshot: string | null
@@ -1047,6 +1207,90 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_consents: {
+        Row: {
+          consent_version: string
+          consented_at: string
+          created_at: string
+          id: string
+          order_id: string
+          phone_e164: string
+          revoked_at: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_version?: string
+          consented_at?: string
+          created_at?: string
+          id?: string
+          order_id: string
+          phone_e164: string
+          revoked_at?: string | null
+          source?: string
+        }
+        Update: {
+          consent_version?: string
+          consented_at?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          phone_e164?: string
+          revoked_at?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_consents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_contact_preferences: {
+        Row: {
+          consent_source: string
+          created_at: string
+          last_order_id: string | null
+          opted_in: boolean
+          opted_in_at: string | null
+          opted_out_at: string | null
+          phone_e164: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_source?: string
+          created_at?: string
+          last_order_id?: string | null
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          phone_e164: string
+          updated_at?: string
+        }
+        Update: {
+          consent_source?: string
+          created_at?: string
+          last_order_id?: string | null
+          opted_in?: boolean
+          opted_in_at?: string | null
+          opted_out_at?: string | null
+          phone_e164?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_contact_preferences_last_order_id_fkey"
+            columns: ["last_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1069,6 +1313,37 @@ export type Database = {
         Args: { p_next_status: string; p_note?: string; p_order_id: string }
         Returns: Json
       }
+      claim_notification_outbox: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempt_count: number
+          body_variables: NonNullable<Json>
+          created_at: string
+          dedupe_key: string
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          order_id: string
+          processing_started_at: string | null
+          provider_message_id: string | null
+          recipient_e164: string
+          shipment_id: string | null
+          state: string
+          template_id: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notification_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      complete_notification_outbox: {
+        Args: { p_outbox_id: string; p_provider_message_id: string }
+        Returns: undefined
+      }
       create_checkout_order: {
         Args: {
           p_customer_email: string
@@ -1084,8 +1359,13 @@ export type Database = {
           p_shipping_address: Json
           p_shipping_pincode: string
           p_tracking_token_hash: string
+          p_whatsapp_opt_in?: boolean
         }
         Returns: Json
+      }
+      fail_notification_outbox: {
+        Args: { p_error: string; p_outbox_id: string; p_retryable?: boolean }
+        Returns: undefined
       }
       get_invoice_download_by_tracking_token: {
         Args: { p_tracking_token_hash: string }
@@ -1098,6 +1378,10 @@ export type Database = {
       get_order_status_by_token: {
         Args: { p_tracking_token_hash: string }
         Returns: Json
+      }
+      revoke_whatsapp_consent: {
+        Args: { p_phone_e164: string }
+        Returns: boolean
       }
       submit_payment_reference: {
         Args: { p_customer_utr: string; p_tracking_token_hash: string }

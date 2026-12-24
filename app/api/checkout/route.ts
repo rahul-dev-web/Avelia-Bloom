@@ -11,6 +11,7 @@ type CheckoutBody = {
   customer?: unknown;
   shippingAddress?: unknown;
   customerNote?: unknown;
+  whatsappOptIn?: unknown;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
     state: safeText(body.shippingAddress.state, 80),
   };
   const customerNote = safeText(body.customerNote, 500);
+  const whatsappOptIn = body.whatsappOptIn === true;
 
   if (customerName.length < 2 || !/^[6-9][0-9]{9}$/.test(phone) ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
@@ -85,6 +87,7 @@ export async function POST(request: NextRequest) {
     customer: { name: customerName, phone, email },
     shippingAddress: { ...address, pincode },
     customerNote,
+    whatsappOptIn,
   });
   const requestFingerprint = hash(canonicalPayload);
   const trackingToken = randomBytes(32).toString("base64url");
@@ -111,6 +114,7 @@ export async function POST(request: NextRequest) {
     p_shipping_pincode: pincode,
     p_customer_note: customerNote,
     p_items: normalizedItems,
+    p_whatsapp_opt_in: whatsappOptIn,
   });
 
   if (error) {
@@ -146,7 +150,17 @@ export async function POST(request: NextRequest) {
     qrUrl = signed?.signedUrl ?? null;
   }
 
+  if (whatsappOptIn) {
+    try {
+      const { dispatchWhatsAppBatch } = await import("../../../lib/notifications/whatsapp");
+      await dispatchWhatsAppBatch(1);
+    } catch {
+      // Order creation is independent of WhatsApp provider availability.
+    }
+  }
+
   return NextResponse.json({
+    whatsappUpdatesRequested: whatsappOptIn,
     orderNumber: result.order_number,
     orderStatus: "pending_payment",
     paymentStatus: result.payment_status ?? "pending",

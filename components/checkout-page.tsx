@@ -95,6 +95,7 @@ export function CheckoutPage() {
         pincode: String(formData.get("pincode") ?? ""),
       },
       customerNote: String(formData.get("deliveryNotes") ?? ""),
+      whatsappOptIn: formData.get("whatsappConsent") === "on",
     };
     try {
       const idempotencyKey = await getIdempotencyKey(payload);
@@ -174,6 +175,7 @@ export function CheckoutPage() {
                   <label className={styles.field}>City<input autoComplete="address-level2" name="city" minLength={2} maxLength={80} required /></label>
                   <label className={styles.field}>State<input autoComplete="address-level1" name="state" minLength={2} maxLength={80} required /></label>
                   <label className={styles.field + " " + styles.fieldWide}>Delivery notes (optional)<textarea name="deliveryNotes" maxLength={500} /></label>
+                  <label className={styles.consent}><input type="checkbox" name="whatsappConsent" /> <span>Send me WhatsApp updates about this order (order received, payment confirmation and shipping). No promotional messages. Reply STOP any time to opt out.</span></label>
                 </fieldset>
                 <p className={styles.summaryNote}>Order placement is available only if this PIN has an active owner-approved serviceability rule and the store has a verified UPI profile.</p>
                 <button className={styles.submit} type="submit" disabled={busy || !catalogueReady}>
