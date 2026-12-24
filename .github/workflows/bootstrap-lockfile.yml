@@ -40,6 +40,9 @@ jobs:
       - name: Run project verification
         run: npm run verify
 
+      - name: Discard build-tool workspace edits
+        run: git restore --worktree -- .
+
       - name: Commit generated lockfile
         run: |
           if git status --short -- package-lock.json | grep -q .; then
