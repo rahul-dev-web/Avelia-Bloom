@@ -320,7 +320,7 @@ export async function saveInvoiceSettings(formData: FormData) {
   const prefix = field(formData, "invoicePrefix").toUpperCase();
   const autoIssue = field(formData, "autoIssueEnabled") === "on";
   if (legalName.length < 2 || legalName.length > 160 || address.length < 5 || address.length > 500 ||
-      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) || email.length > 254 || phone.length > 32 ||
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 254 || phone.length > 32 ||
       !/^[A-Z0-9]{2,12}$/.test(prefix)) redirect("/admin/invoices?error=settings-input");
   const { error } = await supabase.from("invoice_settings").upsert({
     singleton_key: true, document_type: "payment_receipt", seller_legal_name: legalName,

@@ -9,7 +9,7 @@ type Search = { error?: string; saved?: string };
 const errorCopy: Record<string,string> = {
   "settings-input":"Check the seller name, address, email, phone and 2–12 character prefix.",
   "settings-save":"Receipt settings could not be saved.",
-  "invoice_configuration_incomplete":"Save the seller's legal name, address and receipt prefix, then enable issuance.",
+  "invoice_configuration_incomplete":"Save the seller's legal name, address and receipt prefix before issuing a receipt.",
   "payment_not_verified":"The order does not have a verified payment. No receipt was created.",
   "order_not_found":"The selected order was not found.",
   issue:"The receipt could not be queued. Check the order state and receipt settings.",
@@ -25,6 +25,7 @@ const savedCopy: Record<string,string> = {
 export default async function InvoicesPage({searchParams}:{searchParams:Promise<Search>}) {
   const [{supabase},search]=await Promise.all([requireStoreAdmin(),searchParams]);
   const {data:settings}=await supabase.from("invoice_settings").select("seller_legal_name,seller_address,seller_email,seller_phone,invoice_prefix,auto_issue_enabled").eq("singleton_key",true).maybeSingle();
+  const canIssueReceipt=Boolean(settings?.seller_legal_name.trim() && settings.seller_address.trim() && settings.invoice_prefix.trim());
   const {data:invoices}=await supabase.from("invoice_documents").select("id,order_id,invoice_number,document_type,status,issued_at,pdf_storage_path,generated_at,generation_error,created_at,orders(order_number,customer_name,total_paise)").order("created_at",{ascending:false}).limit(100);
   const invoicedIds=new Set((invoices??[]).map(invoice=>invoice.order_id));
   const {data:paidOrders}=await supabase.from("orders").select("id,order_number,customer_name,total_paise,created_at").eq("order_status","paid").eq("payment_status","verified").order("created_at",{ascending:false}).limit(100);
@@ -55,7 +56,7 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
           <label className={styles.field+" "+styles.wide}><span><input type="checkbox" name="autoIssueEnabled" defaultChecked={settings?.auto_issue_enabled??false}/> Enable automatic receipt issuance after payment verification</span></label>
           <button className={styles.button} type="submit">Save receipt settings</button>
         </form>
-        {!settings?.auto_issue_enabled?<p className={styles.alert}>Receipt issuance is disabled until the seller details are saved and the owner enables it.</p>:null}
+        {!canIssueReceipt?<p className={styles.alert}>Manual and automatic receipt issuance stay blocked until the seller legal name, address and receipt prefix are saved.</p>:!settings?.auto_issue_enabled?<p className={styles.notice}>Automatic issue is off. You can still issue a receipt manually for an individually verified order.</p>:null}
       </section>
       <section className={styles.panel}><div className={styles.row}><h3>Invoice register</h3><span className={styles.tag}>{rows.length} records</span></div>
         {!rows.length?<p className={styles.empty}>No receipts have been created. No order/payment or document data has been fabricated.</p>:
@@ -74,10 +75,10 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
         <div className={styles.list}>{unbilled.map(order=><article className={styles.subcard} key={order.id}>
           <div className={styles.row}><strong>{order.order_number}</strong><span className={styles.tag}>Payment verified</span></div>
           <p>{order.customer_name} · INR {(order.total_paise/100).toFixed(2)}</p>
-          <form action={issueInvoice}><input type="hidden" name="orderId" value={order.id}/><button className={styles.buttonLight} type="submit" disabled={!settings?.auto_issue_enabled}>Issue payment receipt</button></form>
+          <form action={issueInvoice}><input type="hidden" name="orderId" value={order.id}/><button className={styles.buttonLight} type="submit" disabled={!canIssueReceipt}>Issue payment receipt</button></form>
         </article>)}</div>}
       </section>
-      <p className={styles.muted}>Customer access uses the order&apos;s unexpired, unrevoked secure token. Admin PDF links expire after 90 seconds. The underlying PDF remains in a private Storage bucket.</p>
+      <p className={styles.muted}>Customer access uses the order&apos;s unexpired, unrevoked secure token. Admin PDF links expire after 90 seconds. The underlying PDF remains in a private Storage bucket. Issued snapshots cannot be edited by admin users.</p>
     </main>
   </AdminWorkspaceShell>;
 }

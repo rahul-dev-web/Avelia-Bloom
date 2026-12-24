@@ -7,15 +7,15 @@ Phase 6 currently issues a **non-GST payment receipt**, not a GST tax invoice. T
 ## Flow
 
 1. Admin saves the seller legal name, address, optional email/phone, and a 2–12 character receipt prefix in `invoice_settings`.
-2. Automatic issuance can be enabled only with those required seller fields.
-3. When the payment-review transaction changes an order to `order_status=paid` and `payment_status=verified`, a database trigger queues one invoice document. Sequence-based numbers are unique under concurrent transactions. A unique `order_id` constraint and idempotent queue logic prevent duplicate records for an order.
+2. Automatic issuance can be enabled only with those required seller fields. Admins can also issue a receipt manually for an individually verified order even when automatic issuance is off.
+3. When the payment-review transaction changes an order to `order_status=paid` and `payment_status=verified`, a database trigger queues one invoice document only when automatic issuance is enabled. Admin manual issue uses the same verified-order check. Sequence-based numbers are unique under concurrent transactions. A unique `order_id` constraint and idempotent queue logic prevent duplicate records for an order.
 4. The admin payment action attempts to render and store the PDF. If PDF generation/storage fails, payment verification remains successful and the invoice remains failed/pending for an admin retry.
 5. PDFs are saved in the private `invoice-documents` bucket. The admin register signs a download URL for 90 seconds.
 6. Customer access is available at `/order/[token]/invoice`. The token is SHA-256 hashed and validated against expiry/revocation in the database. The download route only returns a 120-second signed private Storage URL for an issued receipt.
 
 ## Security and retention
 
-- Invoice settings and records have RLS. Only store admins can read settings and invoice records; customer access goes through service-only token RPCs.
+- Invoice settings and records have RLS. Only store admins can read settings and invoice records; invoice snapshots are read-only to authenticated admins and only the service role can update PDF metadata. Customer access goes through service-only token RPCs.
 - Anonymous/authenticated users cannot execute customer invoice RPCs directly.
 - Storage is private, restricted to PDF and 5 MB. Admin access uses a short-lived signed link. Customer links do not expose the storage path or seller/buyer snapshots in the page payload.
 - Invoice snapshots preserve seller, buyer, item and totals as they existed when the paid order was confirmed.
