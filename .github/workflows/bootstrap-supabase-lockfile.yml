@@ -39,8 +39,8 @@ jobs:
       - name: Verify lint, TypeScript and production build
         run: npm run verify
 
-      - name: Remove build-tool workspace edits
-        run: git restore --worktree -- .
+      - name: Remove Next.js TypeScript workspace edit only
+        run: git restore --worktree -- tsconfig.json
 
       - name: Commit generated lockfile
         run: |
