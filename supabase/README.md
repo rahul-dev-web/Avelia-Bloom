@@ -1,87 +1,89 @@
-# Avelia Bloom — Supabase backend
+# Avelia Bloom — Supabase production project
 
-## Live project
+Last live read-back: 24 December 2026.
 
-- Project: Avelia-Bloom
-- Project ref: etbdmiauzlmxywfgfukd
-- Organization: rahul-dev-builds
-- Region: eu-west-1 — owner-selected through Supabase Auto region scan. Retain this project; no Mumbai replacement is planned.
+## Project identity and ownership
+
+- Project: `Avelia-Bloom`
+- Project ref: `etbdmiauzlmxywfgfukd`
+- Current organization: `rahul-dev-builds` (developer-owned source organization)
+- Region: `eu-west-1` (owner-selected Supabase Auto region; project transfer does not change region)
 - Database: PostgreSQL 17.12
-- State: ACTIVE_HEALTHY
+- Current project status: `ACTIVE_HEALTHY`
+- Target: transfer **this project only** into the client's new Supabase organization after the client invites the source Owner account into that target organization. Do not transfer the entire `rahul-dev-builds` organization.
 
-## Applied migrations
+## Applied migration history
 
-All eight migrations are applied to the live project and mirrored in supabase/migrations:
+A live migration read-back returned exactly 18 applied migrations. Each matching SQL file is present in `supabase/migrations/` on GitHub `main`.
 
-1. 20261224050020_phase4_store_core.sql
-2. 20261224050152_phase5_checkout_core.sql
-3. 20261224050301_phase4_admin_workflows.sql
-4. 20261224050359_phase5_checkout_transactions.sql
-5. 20261224050928_phase4_phase5_rls_rpc_hardening.sql
-6. 20261224051648_phase4_phase5_policy_performance.sql
-7. 20261224052016_phase5_payment_submission_guard.sql
-8. 20261224052149_phase4_public_admin_policy_split.sql
+1. `20261224050020_phase4_store_core.sql`
+2. `20261224050152_phase5_checkout_core.sql`
+3. `20261224050301_phase4_admin_workflows.sql`
+4. `20261224050359_phase5_checkout_transactions.sql`
+5. `20261224050928_phase4_phase5_rls_rpc_hardening.sql`
+6. `20261224051648_phase4_phase5_policy_performance.sql`
+7. `20261224052016_phase5_payment_submission_guard.sql`
+8. `20261224052149_phase4_public_admin_policy_split.sql`
+9. `20261224055753_phase6_invoice_automation.sql`
+10. `20261224055932_phase6_invoice_settings_fk_index.sql`
+11. `20261224060046_phase6_admin_invoice_rpc_security.sql`
+12. `20261224060539_phase6_invoice_rpc_service_only.sql`
+13. `20261224060915_phase6_invoice_manual_issue_and_snapshot_lock.sql`
+14. `20261224062315_phase7_delhivery_shipping.sql`
+15. `20261224063309_phase8_whatsapp_transactional_notifications.sql`
+16. `20261224063825_phase8_notification_worker_safety.sql`
+17. `20261224085907_phase9_customisation_intake.sql`
+18. `20261224091058_phase9_customisation_admin_atomic_update.sql`
 
-lib/supabase/database.types.ts is generated from the live public schema. The app uses @supabase/ssr and @supabase/supabase-js pinned in package.json and the committed lockfile.
+There are no outstanding repository migration files to apply to this current project as of this read-back. Do not create a replacement project or replay these migrations merely to change organization ownership.
 
-## Schema and storage state
+## Current database and Storage inventory
 
-There are 19 public application tables. RLS is enabled on every table. Current records:
+- 29 public application tables; **RLS enabled on all 29**.
+- Six application Storage buckets:
+  - `product-media` — public, 10 MB, JPEG/PNG/WebP.
+  - `payment-proofs` — private, 5 MB, JPEG/PNG/WebP/PDF.
+  - `store-private` — private, 10 MB, JPEG/PNG/WebP/PDF.
+  - `invoice-documents` — private, 5 MB, PDF.
+  - `shipment-labels` — private, 5 MB, PDF.
+  - `customisation-files` — private, 3 MB, JPEG/PNG/WebP/PDF.
+- Storage object policies were read back: product media has public read and admin write; private buckets are protected by authenticated/admin policies.
+- Four base collection rows exist.
+- Products, variants, Supabase Auth users, `store_admins`, shipping serviceability rules, UPI profiles and orders are currently zero. No saleable product or business settings were fabricated.
+- No Supabase Edge Functions are deployed.
+- No `pg_cron` jobs are present. The WhatsApp outbox is intended to be dispatched by the separate Cloudflare Cron Worker in `cloudflare/avelia-notification-dispatcher/`.
 
-- Categories: 4 approved base collection rows.
-- Products and variants: 0.
-- Auth users and store_admins: 0.
-- Shipping PIN rules and UPI payment profiles: 0.
-- Orders, payments and reservations: 0.
+## Security read-back
 
-Storage buckets:
+- All 29 public application tables have RLS enabled.
+- The public-function privilege audit found no `anon` EXECUTE grants.
+- Checkout creation, customer payment-reference, token tracking, invoice retrieval and notification queue RPCs are restricted to `service_role`; administrative RPCs are granted to `authenticated` and enforce the app's database-backed admin checks.
+- Storage read-back shows the customer payment proofs, invoice documents, shipment labels, store-private files and customisation reference bucket are not public.
+- The Supabase security, performance and health checks completed with no warning-level or critical findings in the latest read-back. Informational unused-index notices may appear before the database has production traffic.
+- The `postgres` role's future-object defaults were hardened. Supabase platform-owned `supabase_admin` defaults cannot be altered through this project's SQL connection; application migrations create their objects as `postgres` with explicit grants. Revisit this platform-owned default ACL during a future security review rather than attempting unsupported changes.
 
-- product-media: public product photographs, JPEG/PNG/WebP, max 10 MB.
-- payment-proofs: private customer payment proof files, JPEG/PNG/WebP/PDF, max 5 MB.
-- store-private: private UPI QR and store documents, JPEG/PNG/WebP/PDF, max 10 MB.
+## Application integration and required secrets
 
-No sample products, fake SKUs, prices, stock counts, shipping rates, UPI details, users or customer records were seeded.
+The Next.js application uses `@supabase/ssr` for browser/server sessions and the publishable key for normal user-scoped operations. The `service_role`-equivalent project Secret key is used only in server-only modules and must never be exposed as a `NEXT_PUBLIC_` value.
 
-## Security model
+Required runtime variables:
 
-- Every public table has RLS enabled.
-- Anonymous users can read active catalogue categories/products/variants/media/collection relationships and public store settings only.
-- Anonymous users have no table-level SELECT or INSERT grant on orders/payments and cannot execute admin RPCs.
-- Authenticated non-admin users are filtered to public catalogue rows; admin-only RPCs reject them. Database-backed store_admins role checks are used, never editable user_metadata.
-- Admin RPCs for inventory, order transition and payment review use SECURITY INVOKER, explicit authenticated grants and RLS checks.
-- The checkout creation, payment-reference, tracking and proof-upload service path requires the server-only SUPABASE_SECRET_KEY; those privileged functions are not executable by anon/authenticated.
-- Public tracking tokens are random bearer tokens; only their SHA-256 hashes are stored. Public status exposes order/payment/shipment status only.
-- Payment proofs and UPI QR assets are private. Admin proof links are signed for 90 seconds.
-- postgres future-object defaults were hardened to revoke anon/authenticated access and function execution. The connected SQL role cannot alter Supabase platform-owned supabase_admin default privileges; this limitation is documented and the application migrations are executed as postgres.
-- Supabase advisors currently report only unused-index informational notices. No security warning, duplicate permissive policy or auth-init-plan warning remained after the hardening migrations.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY` (server-only)
 
-## Application wiring
+The server-only `SUPABASE_SECRET_KEY` was not configured in the current Vercel environment during the last documented read-back. Configure the client-approved current Supabase Secret key in the Cloudflare storefront Worker after the client account is connected. Until then, checkout, payment-reference submission, proof upload, invoice generation and token-based server routes must remain fail-closed.
 
-- Public storefront reads active products, variants, media and collection assignments from Supabase using the SSR publishable-key client.
-- Admin pages use the signed-in user's SSR client and RLS, not a server-role key for normal CRUD.
-- Product CRUD, variant CRUD, product media upload, collection placement, inventory adjustment, order list/state transition, payment approval/rejection, PIN rules and UPI setup are wired under protected admin routes.
-- Guest checkout recalculates active product/variant price, stock, shipping and total in one database transaction. Idempotency is enforced by a unique key and payload fingerprint; inventory is reserved with an expiry.
-- Manual payment remains pending until an admin verifies the bank transaction. UTR or proof submission does not verify a payment.
-- Payment rejection releases inventory reservations and does not allow a second UTR against the same order; a new checkout/order is required.
-- Checkout, status tracking and proof upload fail closed while SUPABASE_SECRET_KEY is missing.
+Never add keys, passwords, webhook secrets, UPI QR payloads or customer data to this repository.
 
-## Remaining owner-controlled activation
+## Client transfer checklist
 
-See docs/phase4-5-owner-activation.md.
+1. Client creates the new Supabase account/organization, selects and confirms the plan/billing, and invites the source project Owner account as a Developer.
+2. Verify the target organization membership before starting the transfer.
+3. Transfer only project ref `etbdmiauzlmxywfgfukd` from `rahul-dev-builds` to the client organization.
+4. After transfer, confirm the project is `ACTIVE_HEALTHY`, the ref and URL remain unchanged, and verify that target-org access/billing applies.
+5. Re-authorize any organization-scoped integrations or management tokens against the target organization; source-organization-scoped tokens stop working after transfer.
+6. Verify project API URL and publishable key; provision the client's Auth user and exact `store_admins` owner row only after confirming their intended owner email.
+7. Set the server-only secret in the Cloudflare storefront environment and run authenticated admin, RLS, checkout, storage and webhook UAT before activation.
 
-The current blocker is not a schema or implementation gap: the project has no Auth users/admin row, no server-only Supabase secret configured in Vercel, no approved saleable product data, no shipping PIN/rate rules and no verified UPI profile. Checkout must not accept orders until those values are supplied. Real admin-session, owner account and end-to-end transaction testing remain manual verification gates.
-
-
-## Phase 6 — Invoice automation
-
-Migration set: `20261224055753_phase6_invoice_automation`, `20261224055932_phase6_invoice_settings_fk_index`, and `20261224060046_phase6_admin_invoice_rpc_security`.
-
-The current implemented document type is a non-GST payment receipt. The owner must confirm the seller legal identity and whether a receipt-only workflow is appropriate before enabling issuance. GSTIN, tax rates and tax invoice wording are intentionally not fabricated.
-
-- `invoice_settings` stores seller identity, receipt prefix and automatic-issue toggle.
-- `invoice_documents` stores immutable order snapshots, unique number, generation state, PDF path and SHA-256 digest.
-- The payment-verification transaction queues a receipt only when the order becomes paid and payment verified; sequence + unique `order_id` prevent duplicates.
-- PDF files use the private `invoice-documents` Storage bucket (PDF only, 5 MB).
-- Admins use a 90-second signed link. Customer downloads validate the original secure order token against expiry/revocation and receive a 120-second signed URL.
-- Service-side PDF generation requires `SUPABASE_SECRET_KEY` in Vercel. Missing configuration fails closed and leaves a retryable record; it does not change a verified payment.
-- The PDF template currently supports WinAnsi characters and rejects unsupported Unicode instead of writing corrupted text.
+A project transfer preserves the database, Auth users/sessions, Storage, project ref, API URL and keys; it does not copy data to a new database or change the region. Target-org plan features, member roles and billing apply after transfer. Check the target plan's compatibility before confirming.

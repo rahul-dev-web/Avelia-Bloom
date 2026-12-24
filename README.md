@@ -123,3 +123,15 @@ Product prices, stock, shipping offers, reviews, delivery promises, and policies
 - Phase 10 adds a GitHub Actions vinext compatibility workflow and records the Cloudflare transition gates.
 - Vercel remains the live storefront origin. No DNS or custom-domain switch was made. The Next.js storefront will move only after an isolated Cloudflare deployment and full regression checks pass.
 - Remaining launch blockers: real owner Auth/admin provisioning, SUPABASE_SECRET_KEY, owner-approved catalogue and photos, UPI/PIN configuration, Delhivery credentials/UAT, WhatsApp credentials/templates, approved legal content, and manual browser/accessibility/transactional QA.
+
+
+## Latest Cloudflare handoff engineering update — 24 December 2026
+
+- Latest handoff commit: [`61a8c3f`](https://github.com/rahul-dev-web/Avelia-Bloom/commit/61a8c3f208532bb729fd494c1f795e4810bed1f5).
+- Standard CI passed on this commit: Cloudflare Worker unit tests, ESLint, TypeScript type-check and the Next.js production build. [CI run](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51603561171).
+- Cloudflare vinext compatibility check passed on this commit. [Compatibility run](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51603561151). This does **not** mean the Next.js storefront has been deployed or accepted on Cloudflare.
+- Hardened the AI support Worker so both `/health` and `/v1/answer` require the shared bearer secret. Added unit coverage. The workers.dev endpoint is enabled for authenticated upstream use only; keep AI disabled until the client sets matching secrets and completes verification.
+- Added `cloudflare/avelia-notification-dispatcher/`: a five-minute Cron Worker that calls the existing bounded WhatsApp outbox dispatcher with the server-only `CRON_SECRET`. Added tests for URL validation, authentication and secret strength.
+- Live Supabase audit is documented in [`supabase/README.md`](supabase/README.md): 18 migrations applied, 29/29 public tables with RLS, six Storage buckets, no Edge Functions or pg_cron jobs, and no warning/critical findings in the latest platform checks.
+- The Cloudflare storefront still requires the documented `npx vinext init` step, a generated-config review, a real vinext build and isolated route/runtime regression tests. Do not fabricate a Wrangler/Vite setup or perform DNS cutover before this passes.
+- Vercel remains untouched as the current origin and rollback target. No client-owned deployment, domain cutover, live payment or production-store launch is claimed.
