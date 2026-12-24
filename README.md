@@ -12,7 +12,7 @@ Standalone ecommerce storefront for AVELIA BLOOM — “Carry love, Carry vibe�
 
 ## Requirements
 
-- Node.js 20.9 or newer (Node 22 is selected in `.nvmrc`)
+- Node.js 22.x (pinned in `.nvmrc` and `package.json`)
 - npm
 
 ## Local development
@@ -21,7 +21,7 @@ Standalone ecommerce storefront for AVELIA BLOOM — “Carry love, Carry vibe�
 2. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 3. Copy `.env.example` to `.env.local` when local environment variables are needed.
@@ -47,7 +47,7 @@ npm run verify
 
 ## Project boundaries
 
-This repository is Avelia Bloom's independent codebase. It has its own hosting project, environment variables, Supabase project/database, and deployment pipeline when those phases begin.
+This repository is Avelia Bloom's independent codebase. It is linked to its own Vercel project and the dedicated Avelia Supabase project. The Local Business Demo Studio remains reference-only and is not a runtime dependency.
 
 The Local Business Demo Studio repository is reference-only. Do not add Avelia routes, code dependencies, database objects, or deployment configuration there.
 
@@ -59,17 +59,17 @@ The Local Business Demo Studio repository is reference-only. Do not add Avelia r
 - **Phase 3 (batch 1):** added typed catalogue/variant contracts, the four data-driven collection definitions, Shop All and collection landing routes, reusable product cards, and desktop/mobile collection navigation.
 - **Phase 3 (batch 2):** added a dynamic product detail route with variant selection, variant-aware gallery, thumbnail selection, quantity controls and inventory-state messaging. Add to bag remains disabled until the Phase 5 cart/checkout workflow exists. No saleable products are seeded until owner-approved product data is supplied.
 - **Phase 3 (batch 3):** added shared client-side catalogue search and filters for product/variant text, collection, colour and availability. Options are derived from approved product data; colour and availability controls remain disabled until matching product variants/inventory data exist. Shop All and product collections share the same filter component. [Feature commit](https://github.com/rahul-dev-web/Avelia-Bloom/commit/6e8a81ec971d19858388a8eeb4ec6f8d95afe30a).
-- **Phase 4 (batch 1):** added the initial Supabase relational model and RLS design draft under `supabase/`. The owner selected the existing `Avelia-Bloom` project through Supabase Auto region scan; retain its resolved region `eu-west-1` and do not create a Mumbai replacement as part of Phases 1–3. No schema migrations, Avelia tables, Storage buckets, Auth users or Edge Functions have been added. The project has not been connected to the Next.js runtime.
-- **Phase 4 (batch 2):** added a branded owner-access status page and the initial responsive admin workspace shell. All `/admin/*` workspace routes remain fail-closed and redirect to the status page until Supabase SSR authentication and a database-backed owner-role check are implemented. No fake login, sample metrics or real customer data were added.
+- **Phase 4:** the dedicated Supabase project `etbdmiauzlmxywfgfukd` is active in the owner's Auto-selected `eu-west-1` region. Eight real migrations are applied and mirrored in `supabase/migrations/`; 19 public tables have RLS. Four base collection rows exist, but no product, variant, owner user or business configuration has been fabricated.
+- **Phase 4 admin:** Supabase SSR magic-link sign-in and a database-backed `store_admins` role gate now protect the workspace. Product/variant/media CRUD, stock adjustments with audit, order review/state transitions, manual payment review, shipping PIN rules and UPI settings are wired to RLS-scoped database operations. The owner account still needs provisioning.
 - **Engineering hardening:** generated and committed the genuine npm lockfile from GitHub Actions; standard CI now uses `npm ci`. The lockfile bootstrap run passed `npm ci` and `npm run verify`. Review the non-blocking ESLint support and GitHub Actions action-runtime deprecation warnings separately.
-- **Phase 5 (checkout foundation):** cart and disabled guest-checkout UI are implemented. The backend contract, separate Phase 5 schema-additions draft, and checkout/payment verification matrix are documented. No order API, real payment handling or live Supabase project is active; checkout remains fail-closed until backend activation and owner-approved inputs.
+- **Phase 5:** server-side checkout, idempotency, stock reservation, authoritative paise pricing, PIN/shipping checks, pending manual-UPI payment, UTR submission, private proof upload and token-based tracking APIs are implemented. Checkout remains fail-closed until the server-only Supabase secret, approved products, active shipping PIN rules and verified UPI profile are configured.
 - **Phase 5–10 frontend foundation (24 December 2026):** added customer order-status, tracking and invoice-access routes; a local-only customisation brief preview; support and policy status pages; privacy-safe robots/sitemap metadata; not-found UI; and linked admin screens for products, inventory, orders, invoices, shipping, notifications, customisations and store settings. Admin routes remain protected by the existing fail-closed gate. No backend operations, submissions, invoices, AWBs, messages or AI answers are simulated.
-- **Phase 5–10 backend/integration gates remain open:** Supabase migrations and live server-side transactions, owner-approved product/shipping/payment/legal data, invoice generation, Delhivery, WhatsApp, verified AI support, full security tests and browser QA. The new UI is a frontend foundation, not completion of the operational phases.
+- **Remaining later-phase integrations:** invoice/PDF and tax decisions, Delhivery credentials/webhooks, WhatsApp sender/templates, verified AI support, approved legal/policy content, full browser/device QA and owner acceptance. These are distinct from the Phase 4/5 database and checkout implementation.
 
 Product prices, stock, shipping offers, reviews, delivery promises, and policies must not be invented or activated without owner-approved inputs.
 
 
-### Phase 5 — checkout design close-out (24 December 2026)
+### Phase 5 — original checkout design record (24 December 2026; superseded by the implementation close-out below)
 
 - Added supabase/drafts/phase5_checkout_schema_additions.sql as a separate, unexecuted draft after review of the Phase 4 model. It covers checkout idempotency, inventory reservations/expiry metadata, owner-managed PIN serviceability and charges, owner-verified UPI profile state, payment-reference deduplication scope, and tracking-token expiry/revocation metadata.
 - Added docs/phase5-verification-plan.md with transaction, idempotency, concurrency, inventory, shipping, payment, tracking, privacy and RLS acceptance cases.
@@ -96,3 +96,16 @@ Product prices, stock, shipping offers, reviews, delivery promises, and policies
 - Phase 2 remains open for owner-approved lifestyle/product photography and real browser QA. Phase 3 remains open for owner-approved product/variant/SKU/price/stock/media records and browser/keyboard QA. No product data or saleable catalogue items have been fabricated.
 - Created the dedicated Vercel project `avelia-bloom` linked to this repository's `main` branch. The initial deployment is `READY` at `https://avelia-bloom.vercel.app` (Vercel reports its target as `production`; generated Vercel domains require team SSO). The custom `aveliabloom.com` domain is not connected and this is not a production-store launch.
 - Vercel project configuration is aligned to Node `22.x` and `npm ci`; `NEXT_PUBLIC_SITE_URL` is configured to the current Vercel hostname for metadata/sitemap generation. Change it when the owner connects the final domain.
+
+
+### Phase 4–5 implementation close-out — 24 December 2026
+
+- Eight migrations are applied to Supabase and checked against the live migration history. All 19 public application tables have RLS; storage buckets and scoped policies exist for public product media, private payment proofs and private store assets.
+- The public storefront now reads only active catalogue data from Supabase. Admin operations are cookie-session authenticated and require a matching owner/admin row in public.store_admins.
+- Anonymous RLS smoke test: 4 collection rows visible; orders/payments have no anonymous SELECT grant; no anonymous order INSERT or admin RPC execution.
+- Authenticated non-admin smoke test: role predicate false, zero visible orders/products in the empty database, admin inventory RPC denied, draft product INSERT denied. A real owner/admin session remains untested because no Auth user exists yet.
+- Phase 5 implements transactional guest checkout with idempotency, payload fingerprint, server-calculated pricing and shipping, stock reservations, pending UPI payment, secure hashed tracking token, UTR submission, optional private proof upload, admin verification/rejection and limited public status.
+- Rejected payments release stock reservations and cannot resubmit a UTR against the same order; a new order is required.
+- Generated Supabase database types are committed at lib/supabase/database.types.ts. The genuine package-lock.json now includes @supabase/ssr 0.12.7 and @supabase/supabase-js 2.121.0. GitHub Actions clean install + lint + typecheck + production build pass on Node 22.
+- Owner-controlled activation remains: add the owner's Supabase Auth user and store_admins row, set encrypted SUPABASE_SECRET_KEY in Vercel, enter approved products/SKUs/prices/stock/media, configure verified PIN/shipping rules and UPI profile. See docs/phase4-5-owner-activation.md.
+- QA and manual owner acceptance remain outstanding. The backend does not create real orders until its required secrets and owner-approved data are present.
