@@ -1,0 +1,163 @@
+import { createHash, randomBytes } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { createServiceClient } from "../../../../lib/supabase/service";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type CheckoutBody = {
+  idempotencyKey?: unknown;
+  items?: unknown;
+  customer?: unknown;
+  shippingAddress?: unknown;
+  customerNote?: unknown;
+};
+
+type JsonRecord = Record<string, unknown>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
+const safeText = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+
+function failure(message: string, status: number, code: string) {
+  return NextResponse.json({ error: message, code }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: NextRequest) {
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > 32_000) return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
+
+  let body: CheckoutBody;
+  try {
+    body = await request.json() as CheckoutBody;
+  } catch {
+    return failure("Invalid JSON request.", 400, "INVALID_REQUEST");
+  }
+
+  if (!isRecord(body)) return failure("Invalid checkout request.", 400, "INVALID_REQUEST");
+  const idempotencyKey = safeText(body.idempotencyKey, 64);
+  if (!UUID.test(idempotencyKey)) return failure("A valid idempotency key is required.", 400, "INVALID_IDEMPOTENCY_KEY");
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 20) {
+    return failure("Choose between 1 and 20 cart lines.", 400, "INVALID_ITEMS");
+  }
+
+  const items = body.items.map((item) => {
+    if (!isRecord(item)) return null;
+    const productId = safeText(item.productId, 64);
+    const variantId = safeText(item.variantId, 64);
+    const quantity = item.quantity;
+    if (!UUID.test(productId) || !UUID.test(variantId) || !Number.isInteger(quantity) || Number(quantity) < 1 || Number(quantity) > 99) return null;
+    return { productId, variantId, quantity: Number(quantity) };
+  });
+  if (items.some((item) => item === null)) return failure("One or more cart lines are invalid.", 400, "INVALID_ITEMS");
+  const normalizedItems = (items as Array<{ productId: string; variantId: string; quantity: number }>).sort((a,b) => a.variantId.localeCompare(b.variantId));
+  if (new Set(normalizedItems.map((item) => item.variantId)).size !== normalizedItems.length) {
+    return failure("A variant can appear only once in the cart.", 400, "DUPLICATE_VARIANT");
+  }
+
+  if (!isRecord(body.customer) || !isRecord(body.shippingAddress)) {
+    return failure("Customer and delivery details are required.", 400, "INVALID_DELIVERY_DETAILS");
+  }
+  const customerName = safeText(body.customer.name, 100);
+  const phone = safeText(body.customer.phone, 20).replace(/[\s()+-]/g, "");
+  const email = safeText(body.customer.email, 254).toLowerCase();
+  const pincode = safeText(body.shippingAddress.pincode, 6);
+  const address = {
+    line1: safeText(body.shippingAddress.line1, 160),
+    line2: safeText(body.shippingAddress.line2, 160),
+    city: safeText(body.shippingAddress.city, 80),
+    state: safeText(body.shippingAddress.state, 80),
+  };
+  const customerNote = safeText(body.customerNote, 500);
+
+  if (customerName.length < 2 || !/^[6-9][0-9]{9}$/.test(phone) ||
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+      !/^[1-9][0-9]{5}$/.test(pincode) || address.line1.length < 4 ||
+      address.city.length < 2 || address.state.length < 2) {
+    return failure("Check the name, Indian mobile number, email, address and six-digit PIN.", 400, "INVALID_DELIVERY_DETAILS");
+  }
+
+  const supabase = createServiceClient();
+  if (!supabase) return failure("Secure checkout is not configured yet.", 503, "CHECKOUT_SETUP_REQUIRED");
+
+  const canonicalPayload = JSON.stringify({
+    items: normalizedItems,
+    customer: { name: customerName, phone, email },
+    shippingAddress: { ...address, pincode },
+    customerNote,
+  });
+  const requestFingerprint = hash(canonicalPayload);
+  const trackingToken = randomBytes(32).toString("base64url");
+  const trackingTokenHash = hash(trackingToken);
+  const orderSuffix = randomBytes(4).toString("hex").toUpperCase();
+  const orderNumber = `AVB-${Date.now().toString(36).toUpperCase()}-${orderSuffix}`;
+  const paymentReference = `AVB-${randomBytes(10).toString("hex").toUpperCase()}`;
+  const sourceAddress = request.headers.get("x-vercel-forwarded-for") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    request.headers.get("cf-connecting-ip") ?? "unknown";
+  const rateKeyHash = hash(sourceAddress || "unknown");
+
+  const { data, error } = await supabase.rpc("create_checkout_order", {
+    p_idempotency_key: idempotencyKey,
+    p_request_fingerprint: requestFingerprint,
+    p_tracking_token_hash: trackingTokenHash,
+    p_order_number: orderNumber,
+    p_payment_reference: paymentReference,
+    p_rate_key_hash: rateKeyHash,
+    p_customer_name: customerName,
+    p_customer_phone: phone,
+    p_customer_email: email,
+    p_shipping_address: address,
+    p_shipping_pincode: pincode,
+    p_customer_note: customerNote,
+    p_items: normalizedItems,
+  });
+
+  if (error) {
+    const code = error.message.includes("PIN_NOT_SERVICEABLE") ? "PIN_NOT_SERVICEABLE"
+      : error.message.includes("UPI_PROFILE_NOT_READY") ? "PAYMENT_SETUP_REQUIRED"
+      : error.message.includes("INSUFFICIENT_STOCK") ? "OUT_OF_STOCK"
+      : error.message.includes("PRODUCT_OR_VARIANT_UNAVAILABLE") ? "ITEM_UNAVAILABLE"
+      : error.message.includes("CHECKOUT_RATE_LIMITED") ? "RATE_LIMITED"
+      : error.message.includes("IDEMPOTENCY_PAYLOAD_MISMATCH") ? "IDEMPOTENCY_CONFLICT"
+      : error.message.includes("INVALID_CHECKOUT") ? "INVALID_CHECKOUT"
+      : "CHECKOUT_UNAVAILABLE";
+    const status = code === "RATE_LIMITED" ? 429
+      : code === "OUT_OF_STOCK" || code === "ITEM_UNAVAILABLE" || code === "IDEMPOTENCY_CONFLICT" ? 409
+      : code === "PIN_NOT_SERVICEABLE" ? 422
+      : code === "INVALID_CHECKOUT" ? 400 : 503;
+    return failure(
+      code === "PIN_NOT_SERVICEABLE" ? "This PIN code is not serviceable yet."
+      : code === "PAYMENT_SETUP_REQUIRED" ? "The store payment profile is not verified yet."
+      : code === "OUT_OF_STOCK" ? "One or more items no longer have enough stock."
+      : code === "ITEM_UNAVAILABLE" ? "One or more items are not available."
+      : code === "IDEMPOTENCY_CONFLICT" ? "This checkout key was already used with different details. Start checkout again."
+      : code === "RATE_LIMITED" ? "Too many checkout attempts. Try again later."
+      : "Checkout could not be completed. No order was placed.",
+      status, code
+    );
+  }
+
+  const result = isRecord(data) ? data : {};
+  const qrStoragePath = safeText(result.qr_storage_path, 500);
+  let qrUrl: string | null = null;
+  if (qrStoragePath.startsWith("upi/")) {
+    const { data: signed } = await supabase.storage.from("store-private").createSignedUrl(qrStoragePath, 90);
+    qrUrl = signed?.signedUrl ?? null;
+  }
+
+  return NextResponse.json({
+    orderNumber: result.order_number,
+    orderStatus: "pending_payment",
+    paymentStatus: result.payment_status ?? "pending",
+    subtotalPaise: result.subtotal_paise,
+    shippingPaise: result.shipping_paise,
+    totalPaise: result.total_paise,
+    currency: "INR",
+    paymentReference: result.payment_reference,
+    upiPayeeName: result.upi_payee_name,
+    upiId: result.upi_id,
+    upiQrUrl: qrUrl,
+    trackingToken,
+  }, { status: 201, headers: { "Cache-Control": "no-store" } });
+}
