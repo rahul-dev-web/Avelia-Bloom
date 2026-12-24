@@ -88,23 +88,20 @@ function publishLines(lines: CartLine[]) {
   notifySubscribers();
 }
 
-function findSellableVariant(productId: string, variantId: string) {
-  const product = catalogueProducts.find((item) => item.id === productId && item.status === "active");
-  const variant = product?.variants.find((item) => item.id === variantId);
-  if (
-    !product ||
-    !variant ||
-    variant.pricePaise === null ||
-    !Number.isInteger(variant.pricePaise) ||
-    variant.pricePaise < 0 ||
-    variant.inventoryQuantity === 0 ||
-    (variant.inventoryStatus !== "in_stock" && variant.inventoryStatus !== "made_to_order")
-  ) return null;
+export function CartProvider({ children, products }: { children: ReactNode; products: CatalogueProduct[] }) {
+  const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const findSellableVariant = useCallback((productId: string, variantId: string) => {
+    const product = products.find((item) => item.id === productId && item.status === "active");
+    const variant = product?.variants.find((item) => item.id === variantId);
+    if (
+      !product || !variant || variant.pricePaise === null ||
+      !Number.isSafeInteger(variant.pricePaise) || variant.pricePaise < 0 ||
+      variant.inventoryQuantity === 0 ||
+      (variant.inventoryStatus !== "in_stock" && variant.inventoryStatus !== "made_to_order")
+    ) return null;
+    return { product, variant };
+  }, [products]);
 
-  return { product, variant };
-}
-
-export function CartProvider({ children }: { children: ReactNode }) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const addItem = useCallback((productId: string, variantId: string, quantity: number) => {
