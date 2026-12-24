@@ -1,5 +1,21 @@
-import type {Metadata} from "next";
-import {PhaseExperiencePage} from "../../../components/phase-experiences";
-type Props={params:Promise<{token:string}>};
-export const metadata:Metadata={title:"Order status",description:"Secure order status for Avelia Bloom customers.",robots:{index:false,follow:false}};
-export default async function OrderStatusRoute({params}:Props){await params;return <PhaseExperiencePage kind="order"/>;}
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SiteFooter } from "../../../components/site-footer";
+import { SiteHeader } from "../../../components/site-header";
+import { OrderStatusView } from "../../../components/order-status-view";
+import { getPublicOrderStatus } from "../../../lib/orders/read-status";
+
+type Props = { params: Promise<{ token: string }> };
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Order status",
+  description: "Secure order status for Avelia Bloom customers.",
+  robots: { index: false, follow: false },
+};
+
+export default async function OrderStatusRoute({ params }: Props) {
+  const { token } = await params;
+  const order = await getPublicOrderStatus(token);
+  if (!order) notFound();
+  return <div className="site-shell"><SiteHeader /><OrderStatusView token={token} order={order} /><SiteFooter /></div>;
+}
