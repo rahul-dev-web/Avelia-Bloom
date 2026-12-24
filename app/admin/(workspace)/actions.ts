@@ -216,7 +216,9 @@ export async function reviewPayment(formData: FormData) {
   if (error) redirect("/admin/orders?error=payment-review");
   if (decision === "approve" && data && typeof data === "object" && !Array.isArray(data)) {
     const orderId = (data as Record<string, unknown>).order_id;
-    if (typeof orderId === "string") {
+    const { data: invoiceSettings } = await supabase.from("invoice_settings")
+      .select("auto_issue_enabled").eq("singleton_key", true).maybeSingle();
+    if (typeof orderId === "string" && invoiceSettings?.auto_issue_enabled) {
       const service = createServiceClient();
       if (service) {
         const { data: queued } = await service.rpc("admin_issue_invoice", { p_order_id: orderId });
