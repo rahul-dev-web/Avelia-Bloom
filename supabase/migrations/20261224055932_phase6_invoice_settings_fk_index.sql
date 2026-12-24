@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS invoice_settings_updated_by_idx ON public.invoice_settings(updated_by) WHERE updated_by IS NOT NULL;

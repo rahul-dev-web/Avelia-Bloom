@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStoreAdmin } from "../../../lib/auth/admin";
+import { generateInvoicePdf } from "../../../lib/invoices/generate";
 
 function field(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -207,15 +208,23 @@ export async function reviewPayment(formData: FormData) {
   const paymentId = field(formData, "paymentId");
   const decision = field(formData, "decision");
   const reason = field(formData, "reason");
-  if (!/^[0-9a-f-]{36}$/i.test(paymentId) || !["approve", "reject"].includes(decision)) {
-    redirect("/admin/orders?error=payment-review");
-  }
-  const { error } = await supabase.rpc("admin_review_payment", {
+  if (!/^[0-9a-f-]{36}$/i.test(paymentId) || !["approve", "reject"].includes(decision)) redirect("/admin/orders?error=payment-review");
+  const { data, error } = await supabase.rpc("admin_review_payment", {
     p_payment_id: paymentId, p_approved: decision === "approve", p_reason: reason,
   });
   if (error) redirect("/admin/orders?error=payment-review");
+  if (decision === "approve" && data && typeof data === "object" && !Array.isArray(data)) {
+    const orderId = (data as Record<string, unknown>).order_id;
+    if (typeof orderId === "string") {
+      const { data: queued } = await supabase.rpc("admin_issue_invoice", { p_order_id: orderId });
+      if (queued && typeof queued === "object" && !Array.isArray(queued)) {
+        const invoiceId = (queued as Record<string, unknown>).invoice_id;
+        if (typeof invoiceId === "string") await generateInvoicePdf(invoiceId);
+      }
+    }
+  }
   revalidatePath("/admin/orders");
-  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/invoices");
   redirect("/admin/orders?saved=payment");
 }
 
@@ -295,4 +304,55 @@ export async function assignProductCollection(formData: FormData) {
   revalidatePath("/admin/products");
   revalidatePath("/shop");
   redirect("/admin/products?saved=collection");
+}
+
+
+export async function saveInvoiceSettings(formData: FormData) {
+  const { user, supabase } = await requireStoreAdmin();
+  const legalName = field(formData, "sellerLegalName");
+  const address = field(formData, "sellerAddress");
+  const email = field(formData, "sellerEmail");
+  const phone = field(formData, "sellerPhone");
+  const prefix = field(formData, "invoicePrefix").toUpperCase();
+  const autoIssue = field(formData, "autoIssueEnabled") === "on";
+  if (legalName.length < 2 || legalName.length > 160 || address.length < 5 || address.length > 500 ||
+      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) || email.length > 254 || phone.length > 32 ||
+      !/^[A-Z0-9]{2,12}$/.test(prefix)) redirect("/admin/invoices?error=settings-input");
+  const { error } = await supabase.from("invoice_settings").upsert({
+    singleton_key: true, document_type: "payment_receipt", seller_legal_name: legalName,
+    seller_address: address, seller_email: email || null, seller_phone: phone || null,
+    invoice_prefix: prefix, auto_issue_enabled: autoIssue, updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) redirect("/admin/invoices?error=settings-save");
+  revalidatePath("/admin/invoices");
+  redirect("/admin/invoices?saved=settings");
+}
+
+export async function issueInvoice(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const orderId = field(formData, "orderId");
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) redirect("/admin/invoices?error=order-id");
+  const { data, error } = await supabase.rpc("admin_issue_invoice", { p_order_id: orderId });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) redirect("/admin/invoices?error=issue");
+  const result = data as Record<string, unknown>;
+  if (typeof result.invoice_id !== "string") {
+    const reason = typeof result.reason === "string" ? result.reason : "blocked";
+    redirect("/admin/invoices?error=" + encodeURIComponent(reason));
+  }
+  const generated = await generateInvoicePdf(result.invoice_id);
+  revalidatePath("/admin/invoices");
+  redirect(generated.ok ? "/admin/invoices?saved=issued" : "/admin/invoices?saved=queued");
+}
+
+export async function retryInvoiceGeneration(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const invoiceId = field(formData, "invoiceId");
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) redirect("/admin/invoices?error=invoice-id");
+  const { data: invoice, error } = await supabase.from("invoice_documents").select("id,status").eq("id", invoiceId).maybeSingle();
+  if (error || !invoice) redirect("/admin/invoices?error=invoice-not-found");
+  if (invoice.status === "issued") redirect("/admin/invoices?saved=already-issued");
+  const generated = await generateInvoicePdf(invoiceId);
+  revalidatePath("/admin/invoices");
+  redirect(generated.ok ? "/admin/invoices?saved=issued" : "/admin/invoices?saved=retry-failed");
 }

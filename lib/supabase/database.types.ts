@@ -203,6 +203,115 @@ export type Database = {
           },
         ]
       }
+      invoice_documents: {
+        Row: {
+          buyer_snapshot: NonNullable<Json>
+          created_at: string
+          document_type: string
+          generated_at: string | null
+          generation_error: string | null
+          id: string
+          invoice_number: string
+          issued_at: string
+          items_snapshot: NonNullable<Json>
+          order_id: string
+          pdf_sha256: string | null
+          pdf_storage_path: string | null
+          seller_snapshot: NonNullable<Json>
+          status: string
+          totals_snapshot: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_snapshot: NonNullable<Json>
+          created_at?: string
+          document_type: string
+          generated_at?: string | null
+          generation_error?: string | null
+          id?: string
+          invoice_number: string
+          issued_at: string
+          items_snapshot: NonNullable<Json>
+          order_id: string
+          pdf_sha256?: string | null
+          pdf_storage_path?: string | null
+          seller_snapshot: NonNullable<Json>
+          status?: string
+          totals_snapshot: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          buyer_snapshot?: NonNullable<Json>
+          created_at?: string
+          document_type?: string
+          generated_at?: string | null
+          generation_error?: string | null
+          id?: string
+          invoice_number?: string
+          issued_at?: string
+          items_snapshot?: NonNullable<Json>
+          order_id?: string
+          pdf_sha256?: string | null
+          pdf_storage_path?: string | null
+          seller_snapshot?: NonNullable<Json>
+          status?: string
+          totals_snapshot?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_settings: {
+        Row: {
+          auto_issue_enabled: boolean
+          created_at: string
+          document_type: string
+          invoice_prefix: string
+          seller_address: string
+          seller_email: string | null
+          seller_legal_name: string
+          seller_phone: string | null
+          singleton_key: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auto_issue_enabled?: boolean
+          created_at?: string
+          document_type?: string
+          invoice_prefix?: string
+          seller_address?: string
+          seller_email?: string | null
+          seller_legal_name?: string
+          seller_phone?: string | null
+          singleton_key?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          auto_issue_enabled?: boolean
+          created_at?: string
+          document_type?: string
+          invoice_prefix?: string
+          seller_address?: string
+          seller_email?: string | null
+          seller_legal_name?: string
+          seller_phone?: string | null
+          singleton_key?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           colour_snapshot: string | null
@@ -869,6 +978,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_issue_invoice: { Args: { p_order_id: string }; Returns: Json }
       admin_review_payment: {
         Args: { p_approved: boolean; p_payment_id: string; p_reason?: string }
         Returns: Json
@@ -893,6 +1003,14 @@ export type Database = {
           p_shipping_pincode: string
           p_tracking_token_hash: string
         }
+        Returns: Json
+      }
+      get_invoice_download_by_tracking_token: {
+        Args: { p_tracking_token_hash: string }
+        Returns: Json
+      }
+      get_invoice_status_by_tracking_token: {
+        Args: { p_tracking_token_hash: string }
         Returns: Json
       }
       get_order_status_by_token: {

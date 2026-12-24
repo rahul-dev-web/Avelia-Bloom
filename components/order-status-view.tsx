@@ -90,6 +90,13 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           ) : null}
           {paymentStatus === "rejected" ? <p className={styles.message} role="alert">The submitted payment was rejected and its inventory reservation was released. Contact Avelia before starting a new order.</p> : null}
         </section>
+        {paymentStatus === "verified" ? (
+          <section className={styles.card}>
+            <h2>Payment receipt</h2>
+            <p className={styles.note}>Your payment has been verified. Open the secure document page to view or download the receipt when it is ready.</p>
+            <Link href={`/order/${encodeURIComponent(token)}/invoice`} className={styles.back}>View payment receipt</Link>
+          </section>
+        ) : null}
         <section className={styles.card}>
           <h2>Shipment timeline</h2>
           {!order.shipments.length ? <p className={styles.note}>Shipment details will appear after a paid order is processed and a carrier event is recorded.</p> : null}

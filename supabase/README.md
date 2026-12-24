@@ -70,3 +70,18 @@ No sample products, fake SKUs, prices, stock counts, shipping rates, UPI details
 See docs/phase4-5-owner-activation.md.
 
 The current blocker is not a schema or implementation gap: the project has no Auth users/admin row, no server-only Supabase secret configured in Vercel, no approved saleable product data, no shipping PIN/rate rules and no verified UPI profile. Checkout must not accept orders until those values are supplied. Real admin-session, owner account and end-to-end transaction testing remain manual verification gates.
+
+
+## Phase 6 — Invoice automation
+
+Migration set: `20261224055753_phase6_invoice_automation`, `20261224055932_phase6_invoice_settings_fk_index`, and `20261224060046_phase6_admin_invoice_rpc_security`.
+
+The current implemented document type is a non-GST payment receipt. The owner must confirm the seller legal identity and whether a receipt-only workflow is appropriate before enabling issuance. GSTIN, tax rates and tax invoice wording are intentionally not fabricated.
+
+- `invoice_settings` stores seller identity, receipt prefix and automatic-issue toggle.
+- `invoice_documents` stores immutable order snapshots, unique number, generation state, PDF path and SHA-256 digest.
+- The payment-verification transaction queues a receipt only when the order becomes paid and payment verified; sequence + unique `order_id` prevent duplicates.
+- PDF files use the private `invoice-documents` Storage bucket (PDF only, 5 MB).
+- Admins use a 90-second signed link. Customer downloads validate the original secure order token against expiry/revocation and receive a 120-second signed URL.
+- Service-side PDF generation requires `SUPABASE_SECRET_KEY` in Vercel. Missing configuration fails closed and leaves a retryable record; it does not change a verified payment.
+- The PDF template currently supports WinAnsi characters and rejects unsupported Unicode instead of writing corrupted text.
