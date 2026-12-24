@@ -673,6 +673,7 @@ export type Database = {
           event_status: string
           id: string
           provider_event_code: string | null
+          provider_event_key: string | null
           provider_payload: NonNullable<Json>
           shipment_id: string
         }
@@ -684,6 +685,7 @@ export type Database = {
           event_status: string
           id?: string
           provider_event_code?: string | null
+          provider_event_key?: string | null
           provider_payload?: NonNullable<Json>
           shipment_id: string
         }
@@ -694,6 +696,7 @@ export type Database = {
           event_status?: string
           id?: string
           provider_event_code?: string | null
+          provider_event_key?: string | null
           provider_payload?: NonNullable<Json>
           shipment_id?: string
         }
@@ -710,10 +713,15 @@ export type Database = {
       shipments: {
         Row: {
           awb: string | null
+          cancellation_requested_at: string | null
           carrier: string
           created_at: string
+          creation_status: string
+          estimated_shipping_paise: number | null
           id: string
           label_storage_path: string | null
+          last_error: string | null
+          last_synced_at: string | null
           order_id: string
           provider_metadata: NonNullable<Json>
           provider_reference: string | null
@@ -724,10 +732,15 @@ export type Database = {
         ComputedFields: never
         Insert: {
           awb?: string | null
+          cancellation_requested_at?: string | null
           carrier?: string
           created_at?: string
+          creation_status?: string
+          estimated_shipping_paise?: number | null
           id?: string
           label_storage_path?: string | null
+          last_error?: string | null
+          last_synced_at?: string | null
           order_id: string
           provider_metadata?: NonNullable<Json>
           provider_reference?: string | null
@@ -737,10 +750,15 @@ export type Database = {
         }
         Update: {
           awb?: string | null
+          cancellation_requested_at?: string | null
           carrier?: string
           created_at?: string
+          creation_status?: string
+          estimated_shipping_paise?: number | null
           id?: string
           label_storage_path?: string | null
+          last_error?: string | null
+          last_synced_at?: string | null
           order_id?: string
           provider_metadata?: NonNullable<Json>
           provider_reference?: string | null
@@ -793,6 +811,70 @@ export type Database = {
           is_serviceable?: boolean
           pincode?: string
           shipping_fee_paise?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      shipping_settings: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          environment: string
+          origin_city: string
+          origin_pincode: string
+          origin_state: string
+          package_height_cm: number
+          package_length_cm: number
+          package_weight_grams: number
+          package_width_cm: number
+          pickup_location_name: string
+          seller_address: string
+          seller_name: string
+          seller_phone: string
+          shipping_mode: string
+          singleton_key: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          environment?: string
+          origin_city?: string
+          origin_pincode?: string
+          origin_state?: string
+          package_height_cm?: number
+          package_length_cm?: number
+          package_weight_grams?: number
+          package_width_cm?: number
+          pickup_location_name?: string
+          seller_address?: string
+          seller_name?: string
+          seller_phone?: string
+          shipping_mode?: string
+          singleton_key?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          environment?: string
+          origin_city?: string
+          origin_pincode?: string
+          origin_state?: string
+          package_height_cm?: number
+          package_length_cm?: number
+          package_weight_grams?: number
+          package_width_cm?: number
+          pickup_location_name?: string
+          seller_address?: string
+          seller_name?: string
+          seller_phone?: string
+          shipping_mode?: string
+          singleton_key?: boolean
           updated_at?: string
           updated_by?: string | null
         }

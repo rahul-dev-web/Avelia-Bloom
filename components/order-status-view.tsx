@@ -103,6 +103,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           {order.shipments.map((shipment, index) => (
             <div className={styles.shipment} key={shipment.carrier + "-" + index}>
               <div className={styles.statusRow}><span>{shipment.carrier}</span><strong>{shipment.shipment_status.replaceAll("_", " ")}</strong></div>
+              {shipment.awb ? <p className={styles.shipmentAwb}>AWB: <strong>{shipment.awb}</strong>{shipment.tracking_url ? <> · <a href={shipment.tracking_url} target="_blank" rel="noopener noreferrer">Track with Delhivery</a></> : null}</p> : null}
               {shipment.events.map((event, eventIndex) => (
                 <div className={styles.event} key={event.status + event.at + eventIndex}>
                   <strong>{event.status.replaceAll("_", " ")}</strong>
