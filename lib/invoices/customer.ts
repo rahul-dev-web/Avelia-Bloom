@@ -16,7 +16,9 @@ export type CustomerInvoiceStatus = {
 };
 
 type Lookup =
-  | { kind: "invalid" | "not_found" | "unavailable" }
+  | { kind: "invalid" }
+  | { kind: "not_found" }
+  | { kind: "unavailable" }
   | { kind: "found"; invoice: CustomerInvoiceStatus };
 
 export async function getCustomerInvoiceStatus(token: string): Promise<Lookup> {
