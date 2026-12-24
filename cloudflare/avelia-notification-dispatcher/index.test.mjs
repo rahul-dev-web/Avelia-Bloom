@@ -58,6 +58,27 @@ test("dispatcher rejects URLs outside the Avelia production or Workers preview d
   }
 });
 
+test("dispatcher rejects unrelated workers.dev hostnames before sending its secret", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return new Response(null, { status: 200 });
+  };
+  try {
+    await assert.rejects(
+      dispatchNotificationQueue({
+        AVELIA_SITE_URL: "https://other-worker.account.workers.dev",
+        CRON_SECRET: secret,
+      }),
+      /HTTPS Avelia domain or Workers preview hostname/,
+    );
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("dispatcher requires a strong CRON_SECRET before making a request", async () => {
   await assert.rejects(
     dispatchNotificationQueue({

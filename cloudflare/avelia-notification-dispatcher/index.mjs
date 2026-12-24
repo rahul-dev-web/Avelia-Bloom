@@ -1,7 +1,7 @@
 const APPROVED_HOST = (hostname) =>
   hostname === "aveliabloom.com" ||
   hostname.endsWith(".aveliabloom.com") ||
-  hostname.endsWith(".workers.dev");
+  hostname.endsWith(".workers.dev") && hostname.split(".")[0].startsWith("avelia-bloom");
 
 function dispatchEndpoint(rawSiteUrl) {
   if (typeof rawSiteUrl !== "string" || !rawSiteUrl.trim()) {

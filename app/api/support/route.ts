@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   let endpoint: URL;
   try {
     endpoint = new URL(url);
-    if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".workers.dev")) return fail("Invalid support service configuration.", 503);
+    if (endpoint.protocol !== "https:" || !endpoint.hostname.endsWith(".workers.dev") || endpoint.hostname.split(".")[0] !== "avelia-support-ai") return fail("Invalid support service configuration.", 503);
   } catch { return fail("Invalid support service configuration.", 503); }
 
   const address = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
