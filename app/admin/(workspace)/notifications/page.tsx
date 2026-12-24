@@ -1,0 +1,1 @@
+import type {Metadata} from "next";import {AdminModuleScreen} from "../../../../components/admin/admin-module-screen";export const metadata:Metadata={title:"Notifications",robots:{index:false,follow:false}};export default function Page(){return <AdminModuleScreen section="notifications"/>;}
