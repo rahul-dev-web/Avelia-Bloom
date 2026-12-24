@@ -102,39 +102,29 @@ export function CartProvider({ children, products }: { children: ReactNode; prod
     return { product, variant };
   }, [products]);
 
-  const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
   const addItem = useCallback((productId: string, variantId: string, quantity: number) => {
     const sellable = findSellableVariant(productId, variantId);
     if (!sellable || !Number.isInteger(quantity) || quantity < 1) return false;
-
     const existing = snapshot.lines.find((line) => line.productId === productId && line.variantId === variantId);
     const requested = Math.min(MAX_CART_LINE_QUANTITY, (existing?.quantity ?? 0) + quantity);
     const nextQuantity = sellable.variant.inventoryQuantity === null
-      ? requested
-      : Math.min(requested, sellable.variant.inventoryQuantity);
+      ? requested : Math.min(requested, sellable.variant.inventoryQuantity);
     if (nextQuantity < 1) return false;
-
     if (existing) {
       publishLines(snapshot.lines.map((line) =>
-        line.productId === productId && line.variantId === variantId
-          ? { ...line, quantity: nextQuantity }
-          : line,
+        line.productId === productId && line.variantId === variantId ? { ...line, quantity: nextQuantity } : line,
       ));
     } else {
       publishLines([...snapshot.lines, { productId, variantId, quantity: nextQuantity }]);
     }
     return true;
-  }, []);
+  }, [findSellableVariant]);
 
   const updateQuantity = useCallback((productId: string, variantId: string, quantity: number) => {
     if (quantity <= 0) {
-      publishLines(snapshot.lines.filter(
-        (line) => line.productId !== productId || line.variantId !== variantId,
-      ));
+      publishLines(snapshot.lines.filter((line) => line.productId !== productId || line.variantId !== variantId));
       return;
     }
-
     const sellable = findSellableVariant(productId, variantId);
     if (!sellable || !Number.isInteger(quantity)) return;
     const nextQuantity = Math.min(
@@ -143,35 +133,25 @@ export function CartProvider({ children, products }: { children: ReactNode; prod
       quantity,
     );
     publishLines(snapshot.lines.map((line) =>
-      line.productId === productId && line.variantId === variantId
-        ? { ...line, quantity: nextQuantity }
-        : line,
+      line.productId === productId && line.variantId === variantId ? { ...line, quantity: nextQuantity } : line,
     ));
-  }, []);
+  }, [findSellableVariant]);
 
   const removeItem = useCallback((productId: string, variantId: string) => {
-    publishLines(snapshot.lines.filter(
-      (line) => line.productId !== productId || line.variantId !== variantId,
-    ));
+    publishLines(snapshot.lines.filter((line) => line.productId !== productId || line.variantId !== variantId));
   }, []);
 
   const itemCount = useMemo(
     () => current.lines.reduce((total, line) => total + line.quantity, 0),
     [current.lines],
   );
-
   const value = useMemo(
     () => ({
-      lines: current.lines,
-      itemCount,
-      isReady: current.isReady,
-      addItem,
-      updateQuantity,
-      removeItem,
+      lines: current.lines, itemCount, isReady: current.isReady,
+      addItem, updateQuantity, removeItem,
     }),
     [current.lines, current.isReady, itemCount, addItem, updateQuantity, removeItem],
   );
-
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
