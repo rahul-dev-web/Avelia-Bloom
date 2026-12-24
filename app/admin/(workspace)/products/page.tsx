@@ -1,1 +1,115 @@
-import type {Metadata} from "next";import {AdminModuleScreen} from "../../../../components/admin/admin-module-screen";export const metadata:Metadata={title:"Products",robots:{index:false,follow:false}};export default function Page(){return <AdminModuleScreen section="products"/>;}
+import type { Metadata } from "next";
+import { AdminWorkspaceShell } from "../../../../components/admin/admin-workspace-shell";
+import styles from "../../../../components/admin/admin-data.module.css";
+import { requireStoreAdmin } from "../../../../lib/auth/admin";
+import { createProduct, updateProduct, setProductStatus, createVariant, updateVariant, uploadProductMedia, assignProductCollection } from "../actions";
+
+export const metadata: Metadata = { title: "Products", robots: { index: false, follow: false } };
+type SearchParams = Promise<{ saved?: string; error?: string }>;
+const savedText: Record<string,string> = { product:"Draft product created.", "product-updated":"Product details saved.", status:"Publication status updated.", variant:"Variant created.", "variant-updated":"Variant details saved.", media:"Product image uploaded.", collection:"Collection placement saved." };
+const errorText: Record<string,string> = { "product-input":"Check the product name and slug.", "product-save":"Product could not be saved. Check for a duplicate slug.", "product-status":"Publication status could not be changed.", "variant-input":"Check the variant details and paise values.", "variant-save":"Variant could not be saved. SKU values must be unique.", "media-input":"Choose a JPEG, PNG or WebP image under 10 MB and add alt text.", "media-upload":"Image upload failed.", "media-save":"Image metadata could not be saved.", "collection-input":"Choose a valid product and collection.", "collection-save":"Collection placement could not be saved." };
+
+export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { supabase } = await requireStoreAdmin();
+  const params = await searchParams;
+  const [{ data: products }, { data: categories }] = await Promise.all([
+    supabase.from("store_products").select("id,slug,name,description,publication_status,created_at,product_variants(id,sku,label,colour,design,price_paise,compare_at_price_paise,inventory_quantity,inventory_mode,is_active),product_media(id,storage_path,alt_text,media_kind)").order("created_at", { ascending: false }),
+    supabase.from("store_categories").select("id,slug,title,category_kind").eq("is_active", true).order("sort_order"),
+  ]);
+
+  return (
+    <AdminWorkspaceShell activeSection="products">
+      <main className={styles.content}>
+        <section className={styles.intro}><p className="eyebrow">Catalogue management</p><h2>Products and variants</h2><p>Create products as drafts, attach approved images, configure variants and publish only after names, prices, stock and media are owner-approved.</p></section>
+        {params.saved && savedText[params.saved] ? <p className={styles.notice} role="status">{savedText[params.saved]}</p> : null}
+        {params.error && errorText[params.error] ? <p className={styles.alert} role="alert">{errorText[params.error]}</p> : null}
+        <section className={styles.panel}>
+          <h3>Create product draft</h3>
+          <form action={createProduct} className={styles.form}>
+            <label className={styles.field}>Product name<input name="name" minLength={2} maxLength={120} required /></label>
+            <label className={styles.field}>Slug (optional)<input name="slug" maxLength={120} placeholder="generated-from-name" /></label>
+            <label className={styles.field + " " + styles.wide}>Description<textarea name="description" maxLength={4000} /></label>
+            <button className={styles.button} type="submit">Create draft</button>
+          </form>
+        </section>
+        <section className={styles.content}>
+          <div className={styles.row}><h3>Catalogue records</h3><span className={styles.tag}>{products?.length ?? 0} products</span></div>
+          {!products?.length ? <p className={styles.empty}>No product records yet. Add only owner-approved tote designs and prices; no sample products are inserted.</p> : null}
+          <div className={styles.list}>
+            {(products ?? []).map((product) => (
+              <article className={styles.panel} key={product.id}>
+                <div className={styles.row}><h3>{product.name}</h3><span className={styles.tag}>{product.publication_status}</span></div>
+                <p className={styles.muted}>/{product.slug} · {product.product_variants.length} variants · {product.product_media.length} media items</p>
+                <form action={updateProduct} className={styles.form}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <label className={styles.field}>Name<input name="name" defaultValue={product.name} required maxLength={120} /></label>
+                  <label className={styles.field}>Slug<input name="slug" defaultValue={product.slug} required maxLength={120} /></label>
+                  <label className={styles.field + " " + styles.wide}>Description<textarea name="description" defaultValue={product.description} maxLength={4000} /></label>
+                  <button className={styles.buttonLight} type="submit">Save product</button>
+                </form>
+                <form action={setProductStatus} className={styles.row}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <label className={styles.field}>Publication status<select name="status" defaultValue={product.publication_status}><option value="draft">Draft</option><option value="active">Active</option><option value="archived">Archived</option></select></label>
+                  <button className={styles.buttonLight} type="submit">Update status</button>
+                </form>
+                <hr className={styles.divider} />
+                <h4>Collection placement</h4>
+                <form action={assignProductCollection} className={styles.row}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <label className={styles.field}>Collection<select name="categoryId" required defaultValue=""><option value="" disabled>Choose a collection</option>{(categories ?? []).map((category) => <option value={category.id} key={category.id}>{category.title}</option>)}</select></label>
+                  <label className={styles.field}>Sort order<input name="sortOrder" type="number" min="0" defaultValue="0" /></label>
+                  <button className={styles.buttonLight} type="submit">Assign</button>
+                </form>
+                <hr className={styles.divider} />
+                <h4>Variants</h4>
+                {!product.product_variants.length ? <p className={styles.muted}>No variants added yet.</p> : null}
+                <div className={styles.list}>
+                  {product.product_variants.map((variant) => (
+                    <div className={styles.subcard} key={variant.id}>
+                      <p><strong>{variant.label}</strong> · {variant.sku || "SKU pending"} · {variant.inventory_quantity} units · {variant.inventory_mode}</p>
+                      <form action={updateVariant} className={styles.form}>
+                        <input type="hidden" name="variantId" value={variant.id} />
+                        <label className={styles.field}>Variant label<input name="label" defaultValue={variant.label} required maxLength={80} /></label>
+                        <label className={styles.field}>SKU<input name="sku" defaultValue={variant.sku ?? ""} maxLength={80} /></label>
+                        <label className={styles.field}>Colour<input name="colour" defaultValue={variant.colour ?? ""} maxLength={80} /></label>
+                        <label className={styles.field}>Design<input name="design" defaultValue={variant.design ?? ""} maxLength={120} /></label>
+                        <label className={styles.field}>Price (paise)<input name="pricePaise" type="number" min="0" step="1" defaultValue={variant.price_paise ?? ""} /></label>
+                        <label className={styles.field}>Compare-at (paise)<input name="compareAtPricePaise" type="number" min="0" step="1" defaultValue={variant.compare_at_price_paise ?? ""} /></label>
+                        <button className={styles.buttonLight} type="submit">Save variant</button>
+                      </form>
+                    </div>
+                  ))}
+                </div>
+                <details>
+                  <summary>Add a variant</summary>
+                  <form action={createVariant} className={styles.form}>
+                    <input type="hidden" name="productId" value={product.id} />
+                    <label className={styles.field}>Label<input name="label" required maxLength={80} placeholder="e.g. Black / Standard" /></label>
+                    <label className={styles.field}>SKU<input name="sku" maxLength={80} /></label>
+                    <label className={styles.field}>Colour<input name="colour" maxLength={80} /></label>
+                    <label className={styles.field}>Design<input name="design" maxLength={120} /></label>
+                    <label className={styles.field}>Price in paise<input name="pricePaise" type="number" min="0" step="1" /></label>
+                    <label className={styles.field}>Compare-at price in paise<input name="compareAtPricePaise" type="number" min="0" step="1" /></label>
+                    <label className={styles.field}>Inventory mode<select name="inventoryMode" defaultValue="tracked"><option value="tracked">Tracked</option><option value="made_to_order">Made to order</option><option value="untracked">Untracked</option></select></label>
+                    <p className={styles.muted}>Initial stock starts at zero. Use Inventory to record an audited adjustment.</p>
+                    <button className={styles.button} type="submit">Create variant</button>
+                  </form>
+                </details>
+                <hr className={styles.divider} />
+                <h4>Product media</h4>
+                {product.product_media.map((media) => <p className={styles.muted} key={media.id}>{media.media_kind}: {media.alt_text} · <code>{media.storage_path}</code></p>)}
+                <form action={uploadProductMedia} encType="multipart/form-data" className={styles.form}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <label className={styles.field}>Image file<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+                  <label className={styles.field}>Alt text<input name="altText" minLength={3} maxLength={200} required /></label>
+                  <label className={styles.field}>Media type<select name="mediaKind" defaultValue="front"><option value="front">Front</option><option value="back">Back</option><option value="detail">Detail</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></label>
+                  <button className={styles.buttonLight} type="submit">Upload image</button>
+                </form>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+    </AdminWorkspaceShell>
+  );
+}
