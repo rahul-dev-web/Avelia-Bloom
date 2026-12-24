@@ -77,7 +77,7 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
           <form action={issueInvoice}><input type="hidden" name="orderId" value={order.id}/><button className={styles.buttonLight} type="submit" disabled={!settings?.auto_issue_enabled}>Issue payment receipt</button></form>
         </article>)}</div>}
       </section>
-      <p className={styles.muted}>Customer access uses the order's unexpired, unrevoked secure token. Admin PDF links expire after 90 seconds. The underlying PDF remains in a private Storage bucket.</p>
+      <p className={styles.muted}>Customer access uses the order&apos;s unexpired, unrevoked secure token. Admin PDF links expire after 90 seconds. The underlying PDF remains in a private Storage bucket.</p>
     </main>
   </AdminWorkspaceShell>;
 }
