@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { formatPrice } from "../lib/catalogue";
@@ -140,7 +141,7 @@ export function CheckoutPage() {
               <p>Payee: <strong>{result.upiPayeeName}</strong></p>
               <p>UPI ID: <strong>{result.upiId}</strong></p>
               <p>Payment reference: <strong>{result.paymentReference}</strong></p>
-              {result.upiQrUrl ? <img className={styles.qr} src={result.upiQrUrl} alt="Avelia Bloom verified UPI payment QR code" /> : null}
+              {result.upiQrUrl ? <Image className={styles.qr} src={result.upiQrUrl} alt="Avelia Bloom verified UPI payment QR code" width={220} height={220} unoptimized /> : null}
               <p className={styles.summaryNote}>After sending payment, submit your UTR on the secure order status page. The order will remain unpaid until an admin verifies the transaction.</p>
             </div>
             <Link className="button button-dark" href={"/order/" + result.trackingToken}>Open secure order status</Link>
