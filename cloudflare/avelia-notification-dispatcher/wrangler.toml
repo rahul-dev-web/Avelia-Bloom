@@ -1,0 +1,11 @@
+name = "avelia-notification-dispatcher"
+main = "index.mjs"
+compatibility_date = "2026-12-24"
+workers_dev = false
+
+[triggers]
+# Run the bounded WhatsApp outbox dispatcher every five minutes.
+crons = ["*/5 * * * *"]
+
+# Configure A:VELIA_SITE_URL as a plain Worker variable and CRON_SECRET as a secret.
+# CRON_SECRET must exactly match the storefront's server-only CRON_SECRET.

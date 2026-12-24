@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run lint && npm run typecheck && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm run build",
+    "test:cloudflare-workers": "node --test cloudflare/avelia-notification-dispatcher/index.test.mjs cloudflare/avelia-support-ai/index.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
