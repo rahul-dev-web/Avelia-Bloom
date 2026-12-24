@@ -14,8 +14,16 @@ const nextStatuses: Record<string, string[]> = {
 export default async function OrdersPage() {
   const { supabase } = await requireStoreAdmin();
   const { data: orders } = await supabase.from("orders")
-    .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,payment_status,amount_paise,reference,customer_utr,created_at)")
+    .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,payment_status,amount_paise,reference,customer_utr,proof_storage_path,created_at)")
     .order("created_at", { ascending: false }).limit(50);
+  const ordersWithProofs = await Promise.all((orders ?? []).map(async (order) => ({
+    ...order,
+    payments: await Promise.all(order.payments.map(async (payment) => {
+      if (!payment.proof_storage_path) return { ...payment, proofUrl: null };
+      const { data } = await supabase.storage.from("payment-proofs").createSignedUrl(payment.proof_storage_path, 90);
+      return { ...payment, proofUrl: data?.signedUrl ?? null };
+    })),
+  })));
 
   return (
     <AdminWorkspaceShell activeSection="orders">
@@ -23,7 +31,7 @@ export default async function OrdersPage() {
         <section className={styles.intro}><p className="eyebrow">Customer purchases</p><h2>Orders</h2><p>Customer records remain private. Payment stays unpaid until an admin verifies the actual bank/UPI receipt. State changes and payment decisions are audited.</p></section>
         {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and a verified UPI profile.</p> : null}
         <div className={styles.list}>
-          {(orders ?? []).map((order) => (
+          {ordersWithProofs.map((order) => (
             <article className={styles.panel} key={order.id}>
               <div className={styles.row}><h3>{order.order_number}</h3><span className={styles.tag}>{order.order_status}</span><span className={styles.tag}>Payment: {order.payment_status}</span></div>
               <p className={styles.muted}>{order.customer_name} · {order.customer_phone}{order.customer_email ? " · " + order.customer_email : ""} · PIN {order.shipping_pincode}</p>
@@ -42,6 +50,7 @@ export default async function OrdersPage() {
               {!order.payments.length ? <p className={styles.muted}>No payment record is attached.</p> : order.payments.map((payment) => (
                 <div className={styles.subcard} key={payment.id}>
                   <p>{payment.payment_status} · ₹{(payment.amount_paise/100).toFixed(2)} · server reference {payment.reference ?? "pending"} · customer UTR {payment.customer_utr ?? "not submitted"}</p>
+                  {payment.proofUrl ? <p><a href={payment.proofUrl} target="_blank" rel="noreferrer">Open private payment proof (90-second link)</a></p> : null}
                   {payment.payment_status === "submitted" ? <form action={reviewPayment} className={styles.form}>
                     <input type="hidden" name="paymentId" value={payment.id} />
                     <label className={styles.field}>Reason (optional)<input name="reason" maxLength={240} /></label>
