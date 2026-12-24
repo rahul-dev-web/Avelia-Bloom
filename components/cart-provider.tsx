@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { catalogueProducts } from "../lib/catalogue";
+import type { CatalogueProduct } from "../lib/catalogue";
 import { CART_STORAGE_KEY, MAX_CART_LINE_QUANTITY, parseCartLines, type CartLine } from "../lib/cart";
 
 interface CartContextValue {
