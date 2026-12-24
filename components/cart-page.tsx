@@ -2,15 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { catalogueProducts, formatPrice } from "../lib/catalogue";
+import { formatPrice } from "../lib/catalogue";
 import { useCart } from "./cart-provider";
 import styles from "./cart-page.module.css";
 
 export function CartPage() {
-  const { lines, isReady, updateQuantity, removeItem } = useCart();
+  const { lines, isReady, updateQuantity, removeItem, products } = useCart();
 
   const items = lines.map((line) => {
-    const product = catalogueProducts.find((item) => item.id === line.productId && item.status === "active");
+    const product = products.find((item) => item.id === line.productId && item.status === "active");
     const variant = product?.variants.find((item) => item.id === line.variantId);
     const media = variant?.media[0] ?? product?.media[0];
     return { line, product, variant, media };
