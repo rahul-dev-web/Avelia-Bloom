@@ -6,7 +6,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url);
  if(request.method==="GET"&&url.pathname==="/health")return json({ok:true,service:"avelia-support-ai",model:MODEL});
  if(request.method!=="POST"||url.pathname!=="/v1/answer")return json({error:"Not found"},404);
- const bearer=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+ const bearer=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
  if(!equal(bearer,env.SUPPORT_SHARED_SECRET||""))return json({error:"Unauthorized"},401);
  let body;try{body=await request.json();}catch{return json({error:"Invalid JSON"},400);}
  const message=typeof body?.message==="string"?body.message.trim():"";
