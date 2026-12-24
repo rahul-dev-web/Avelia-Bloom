@@ -1,0 +1,15 @@
+name = "avelia-support-ai"
+main = "index.mjs"
+compatibility_date = "2026-12-24"
+workers_dev = false
+
+[ai]
+binding = "AI"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "2026122401"
+simple = { limit = 8, period = 60 }
+
+# Provision with: npx wrangler secret put SUPPORT_SHARED_SECRET
+# Only enable a public route after the secret and calling proxy are configured.

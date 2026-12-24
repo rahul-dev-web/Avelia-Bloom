@@ -106,6 +106,92 @@ export type Database = {
           },
         ]
       }
+      customisation_rate_limits: {
+        Row: {
+          request_count: number
+          source_ip_hash: string
+          updated_at: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          request_count?: number
+          source_ip_hash: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Update: {
+          request_count?: number
+          source_ip_hash?: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
+      customisation_requests: {
+        Row: {
+          admin_notes: string | null
+          brief: string
+          created_at: string
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          design_direction: string
+          estimated_lead_days: number | null
+          id: string
+          privacy_consent: boolean
+          privacy_notice_version: string
+          quoted_price_paise: number | null
+          reference_file_path: string | null
+          request_code: string
+          request_type: string
+          source_ip_hash: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_notes?: string | null
+          brief: string
+          created_at?: string
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          design_direction: string
+          estimated_lead_days?: number | null
+          id?: string
+          privacy_consent: boolean
+          privacy_notice_version: string
+          quoted_price_paise?: number | null
+          reference_file_path?: string | null
+          request_code: string
+          request_type: string
+          source_ip_hash: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          brief?: string
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          design_direction?: string
+          estimated_lead_days?: number | null
+          id?: string
+          privacy_consent?: boolean
+          privacy_notice_version?: string
+          quoted_price_paise?: number | null
+          reference_file_path?: string | null
+          request_code?: string
+          request_type?: string
+          source_ip_hash?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       inventory_movements: {
         Row: {
           actor_user_id: string
@@ -1313,6 +1399,16 @@ export type Database = {
         Args: { p_next_status: string; p_note?: string; p_order_id: string }
         Returns: Json
       }
+      admin_update_customisation_request: {
+        Args: {
+          p_admin_notes: string
+          p_estimated_lead_days: number
+          p_quoted_price_paise: number
+          p_request_id: string
+          p_status: string
+        }
+        Returns: undefined
+      }
       claim_notification_outbox: {
         Args: { p_limit?: number }
         Returns: {
@@ -1382,6 +1478,24 @@ export type Database = {
       revoke_whatsapp_consent: {
         Args: { p_phone_e164: string }
         Returns: boolean
+      }
+      submit_customisation_request: {
+        Args: {
+          p_brief: string
+          p_customer_email: string
+          p_customer_name: string
+          p_customer_phone: string
+          p_design_direction: string
+          p_privacy_notice_version: string
+          p_reference_file_path: string
+          p_request_code: string
+          p_request_type: string
+          p_source_ip_hash: string
+        }
+        Returns: {
+          id: string
+          request_code: string
+        }[]
       }
       submit_payment_reference: {
         Args: { p_customer_utr: string; p_tracking_token_hash: string }

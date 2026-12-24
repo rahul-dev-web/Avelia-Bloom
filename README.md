@@ -112,3 +112,14 @@ Product prices, stock, shipping offers, reviews, delivery promises, and policies
 - Generated Supabase database types are committed at lib/supabase/database.types.ts. The genuine package-lock.json now includes @supabase/ssr 0.12.7 and @supabase/supabase-js 2.121.0. GitHub Actions clean install + lint + typecheck + production build pass on Node 22.
 - Owner-controlled activation remains: add the owner's Supabase Auth user and store_admins row, set encrypted SUPABASE_SECRET_KEY in Vercel, enter approved products/SKUs/prices/stock/media, configure verified PIN/shipping rules and UPI profile. See docs/phase4-5-owner-activation.md.
 - QA and manual owner acceptance remain outstanding. The backend does not create real orders until its required secrets and owner-approved data are present.
+
+
+## Phase 9–10 implementation update — 24 December 2026
+
+- Phase 9 adds persistent customisation enquiry intake, private Supabase storage, admin-only RLS, a service-role submission RPC, rate limiting, and an auditable admin quote/status workflow.
+- Customer intake is deliberately disabled by default until the owner approves the privacy notice and supplies the required server-only secrets.
+- General support chat is a non-persistent, limited-knowledge assistant. It cannot access customer accounts, orders, payment, shipment, stock or refund data.
+- The separate Cloudflare Workers AI script is deployed with an AI binding and rate-limit binding. Its workers.dev endpoint remains disabled until its shared secret is provisioned and verified.
+- Phase 10 adds a GitHub Actions vinext compatibility workflow and records the Cloudflare transition gates.
+- Vercel remains the live storefront origin. No DNS or custom-domain switch was made. The Next.js storefront will move only after an isolated Cloudflare deployment and full regression checks pass.
+- Remaining launch blockers: real owner Auth/admin provisioning, SUPABASE_SECRET_KEY, owner-approved catalogue and photos, UPI/PIN configuration, Delhivery credentials/UAT, WhatsApp credentials/templates, approved legal content, and manual browser/accessibility/transactional QA.
