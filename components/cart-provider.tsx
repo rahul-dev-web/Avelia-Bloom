@@ -150,7 +150,7 @@ export function CartProvider({ children, products }: { children: ReactNode; prod
       lines: current.lines, itemCount, isReady: current.isReady,
       addItem, updateQuantity, removeItem,
     }),
-    [current.lines, current.isReady, itemCount, addItem, updateQuantity, removeItem],
+    [products, current.lines, current.isReady, itemCount, addItem, updateQuantity, removeItem],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
