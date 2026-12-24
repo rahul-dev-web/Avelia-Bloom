@@ -24,12 +24,12 @@ function failure(message: string, status: number, code: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 32_000) return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
+  const rawBody = await request.text();
+  if (rawBody.length > 32_000) return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
 
   let body: CheckoutBody;
   try {
-    body = await request.json() as CheckoutBody;
+    body = JSON.parse(rawBody) as CheckoutBody;
   } catch {
     return failure("Invalid JSON request.", 400, "INVALID_REQUEST");
   }
