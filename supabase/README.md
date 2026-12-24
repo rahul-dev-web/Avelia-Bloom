@@ -1,15 +1,29 @@
 # Avelia Bloom — Supabase backend workspace
 
-## Owner decision (23 December 2026)
+## Project discovery and current activation decision — 24 December 2026
 
-The Avelia Supabase project will **not** be created, linked, or configured during the current phase. The owner plans to provision it near Phase 10. Until then:
+A Supabase project named **Avelia-Bloom** has been created and is reachable:
 
-- Keep Supabase schema/design assets in this repository.
-- Do not create a hosted Supabase project or branch.
+- Project ref: `etbdmiauzlmxywfgfukd`
+- Organization: `rahul-dev-builds`
+- Current region: `eu-west-1` (Europe West / Ireland)
+- Database: PostgreSQL 17.12
+- Platform status: `ACTIVE_HEALTHY`
+
+**Important region review:** Avelia's intended primary market is India. Supabase project regions cannot be changed in place; moving regions requires creating another project and migrating. The owner has been advised to consider `ap-south-1` (Mumbai) before any production data is added. No replacement project has been created yet; cost and organization approval are prerequisites.
+
+Read-only inspection of the current project found:
+
+- No custom tables in `public`, no migrations, no storage buckets, no Edge Functions and no development branches.
+- Supabase platform security, performance and health checks returned no reported issues.
+- Broad default privileges for `anon`, `authenticated` and `service_role` were found for newly-created `public` tables/functions/sequences. Restrict automatic exposure and apply explicit least-privilege grants before the first schema migration.
+- No application schema or customer data was found in the project.
+
+Until the owner confirms the region decision and the target project:
+- Do not apply schema drafts or link the Next.js runtime to the current EU project.
 - Do not add project URLs, publishable keys, secret keys, service-role keys, database passwords, or Auth user IDs to Git.
-- Do not install or initialize a Supabase client in the Next.js runtime yet.
-- Do not claim that Auth, RLS, Storage, database migrations, or admin CRUD are active.
-- When the owner creates the project, review and test the repository assets against that actual project and the then-current Supabase docs before applying anything.
+- Do not claim that Auth, application RLS, Storage, migrations, or admin CRUD are active.
+- Keep the schema/design assets reviewable in this repository and re-check current Supabase docs before activation.
 
 ## Current files
 
