@@ -16,7 +16,10 @@ function equal(a, b) {
 }
 
 function authorised(request, env) {
-  const bearer = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const authorization = request.headers.get("authorization") || "";
+  const bearer = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7).trim()
+    : "";
   return equal(bearer, env.SUPPORT_SHARED_SECRET || "");
 }
 

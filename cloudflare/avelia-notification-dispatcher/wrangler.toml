@@ -7,5 +7,5 @@ workers_dev = false
 # Run the bounded WhatsApp outbox dispatcher every five minutes.
 crons = ["*/5 * * * *"]
 
-# Configure A:VELIA_SITE_URL as a plain Worker variable and CRON_SECRET as a secret.
+# Configure AVELIA_SITE_URL as a plain Worker variable and CRON_SECRET as a secret.
 # CRON_SECRET must exactly match the storefront's server-only CRON_SECRET.
