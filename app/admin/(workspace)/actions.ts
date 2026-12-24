@@ -1,0 +1,281 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireStoreAdmin } from "../../../lib/auth/admin";
+
+function field(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function optionalInteger(value: string, min = 0) {
+  if (!value) return null;
+  if (!/^[0-9]+$/.test(value)) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= min ? parsed : null;
+}
+
+function safeSlug(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+export async function createProduct(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const name = field(formData, "name");
+  const slug = safeSlug(field(formData, "slug") || name);
+  const description = field(formData, "description");
+  if (name.length < 2 || name.length > 120 || slug.length < 2 || slug.length > 120) {
+    redirect("/admin/products?error=product-input");
+  }
+
+  const { error } = await supabase.from("store_products").insert({
+    name, slug, description, publication_status: "draft",
+  });
+  if (error) redirect("/admin/products?error=product-save");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=product");
+}
+
+export async function updateProduct(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const id = field(formData, "productId");
+  const name = field(formData, "name");
+  const slug = safeSlug(field(formData, "slug"));
+  const description = field(formData, "description");
+  if (!/^[0-9a-f-]{36}$/i.test(id) || name.length < 2 || name.length > 120 || slug.length < 2 || slug.length > 120) {
+    redirect("/admin/products?error=product-input");
+  }
+  const { error } = await supabase.from("store_products").update({ name, slug, description }).eq("id", id);
+  if (error) redirect("/admin/products?error=product-save");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=product-updated");
+}
+
+export async function setProductStatus(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const id = field(formData, "productId");
+  const status = field(formData, "status");
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !["draft", "active", "archived"].includes(status)) {
+    redirect("/admin/products?error=product-status");
+  }
+  const { error } = await supabase.from("store_products")
+    .update({ publication_status: status as "draft" | "active" | "archived" }).eq("id", id);
+  if (error) redirect("/admin/products?error=product-status");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  revalidatePath("/collections/[slug]", "page");
+  redirect("/admin/products?saved=status");
+}
+
+export async function createVariant(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const label = field(formData, "label");
+  const sku = field(formData, "sku").toUpperCase();
+  const colour = field(formData, "colour");
+  const design = field(formData, "design");
+  const priceText = field(formData, "pricePaise");
+  const compareText = field(formData, "compareAtPricePaise");
+  const inventoryMode = field(formData, "inventoryMode");
+  const price = optionalInteger(priceText);
+  const compareAt = optionalInteger(compareText);
+  if (
+    !/^[0-9a-f-]{36}$/i.test(productId) ||
+    label.length < 1 || label.length > 80 ||
+    (sku && sku.length > 80) ||
+    !["tracked", "made_to_order", "untracked"].includes(inventoryMode) ||
+    (priceText && price === null) ||
+    (compareText && compareAt === null)
+  ) redirect("/admin/products?error=variant-input");
+
+  const { error } = await supabase.from("product_variants").insert({
+    product_id: productId, label, sku: sku || null, colour: colour || null,
+    design: design || null, price_paise: price, compare_at_price_paise: compareAt,
+    inventory_mode: inventoryMode as "tracked" | "made_to_order" | "untracked",
+    inventory_quantity: 0, is_active: true,
+  });
+  if (error) redirect("/admin/products?error=variant-save");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=variant");
+}
+
+export async function updateVariant(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const id = field(formData, "variantId");
+  const label = field(formData, "label");
+  const sku = field(formData, "sku").toUpperCase();
+  const colour = field(formData, "colour");
+  const design = field(formData, "design");
+  const priceText = field(formData, "pricePaise");
+  const compareText = field(formData, "compareAtPricePaise");
+  const price = optionalInteger(priceText);
+  const compareAt = optionalInteger(compareText);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || label.length < 1 || label.length > 80 ||
+      (priceText && price === null) || (compareText && compareAt === null)) {
+    redirect("/admin/products?error=variant-input");
+  }
+  const { error } = await supabase.from("product_variants").update({
+    label, sku: sku || null, colour: colour || null, design: design || null,
+    price_paise: price, compare_at_price_paise: compareAt,
+  }).eq("id", id);
+  if (error) redirect("/admin/products?error=variant-save");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=variant-updated");
+}
+
+export async function uploadProductMedia(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const variantId = field(formData, "variantId") || null;
+  const altText = field(formData, "altText");
+  const mediaKind = field(formData, "mediaKind");
+  const file = formData.get("file");
+  if (
+    !/^[0-9a-f-]{36}$/i.test(productId) ||
+    (variantId && !/^[0-9a-f-]{36}$/i.test(variantId)) ||
+    !(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 ||
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    altText.length < 3 || altText.length > 200 ||
+    !["front", "back", "detail", "lifestyle", "other"].includes(mediaKind)
+  ) redirect("/admin/products?error=media-input");
+
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const storagePath = productId + "/" + randomUUID() + "." + extension;
+  const upload = await supabase.storage.from("product-media").upload(storagePath, file, {
+    contentType: file.type, upsert: false, cacheControl: "31536000",
+  });
+  if (upload.error) redirect("/admin/products?error=media-upload");
+
+  const { error } = await supabase.from("product_media").insert({
+    product_id: productId, variant_id: variantId, storage_path: storagePath,
+    alt_text: altText, media_kind: mediaKind as "front" | "back" | "detail" | "lifestyle" | "other",
+  });
+  if (error) {
+    await supabase.storage.from("product-media").remove([storagePath]);
+    redirect("/admin/products?error=media-save");
+  }
+
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=media");
+}
+
+export async function adjustInventory(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const variantId = field(formData, "variantId");
+  const delta = Number(field(formData, "quantityDelta"));
+  const reason = field(formData, "reason");
+  if (!/^[0-9a-f-]{36}$/i.test(variantId) || !Number.isSafeInteger(delta) ||
+      delta === 0 || reason.length < 3 || reason.length > 240) {
+    redirect("/admin/inventory?error=adjustment-input");
+  }
+  const { error } = await supabase.rpc("admin_adjust_inventory", {
+    p_variant_id: variantId, p_quantity_delta: delta, p_reason: reason,
+  });
+  if (error) redirect("/admin/inventory?error=adjustment-save");
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/products");
+  redirect("/admin/inventory?saved=adjustment");
+}
+
+export async function transitionOrder(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const orderId = field(formData, "orderId");
+  const nextStatus = field(formData, "nextStatus");
+  const note = field(formData, "note");
+  const allowed = ["cancelled", "processing", "shipped", "delivered", "refund_pending", "refunded"];
+  if (!/^[0-9a-f-]{36}$/i.test(orderId) || !allowed.includes(nextStatus)) {
+    redirect("/admin/orders?error=order-transition");
+  }
+  const { error } = await supabase.rpc("admin_transition_order", {
+    p_order_id: orderId, p_next_status: nextStatus, p_note: note,
+  });
+  if (error) redirect("/admin/orders?error=order-transition");
+  revalidatePath("/admin/orders");
+  redirect("/admin/orders?saved=order");
+}
+
+export async function reviewPayment(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const paymentId = field(formData, "paymentId");
+  const decision = field(formData, "decision");
+  const reason = field(formData, "reason");
+  if (!/^[0-9a-f-]{36}$/i.test(paymentId) || !["approve", "reject"].includes(decision)) {
+    redirect("/admin/orders?error=payment-review");
+  }
+  const { error } = await supabase.rpc("admin_review_payment", {
+    p_payment_id: paymentId, p_approved: decision === "approve", p_reason: reason,
+  });
+  if (error) redirect("/admin/orders?error=payment-review");
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/inventory");
+  redirect("/admin/orders?saved=payment");
+}
+
+export async function saveShippingRule(formData: FormData) {
+  const { user, supabase } = await requireStoreAdmin();
+  const pincode = field(formData, "pincode");
+  const fee = optionalInteger(field(formData, "shippingFeePaise"));
+  const threshold = optionalInteger(field(formData, "freeShippingThresholdPaise"));
+  const serviceable = field(formData, "isServiceable") === "on";
+  const active = field(formData, "isActive") === "on";
+  if (!/^[1-9][0-9]{5}$/.test(pincode) || fee === null ||
+      (field(formData, "freeShippingThresholdPaise") && threshold === null)) {
+    redirect("/admin/settings?error=shipping-input");
+  }
+  const { error } = await supabase.from("shipping_serviceability_rules").upsert({
+    pincode, is_serviceable: serviceable, shipping_fee_paise: fee,
+    free_shipping_min_order_paise: threshold, is_active: active, updated_by: user.id,
+  });
+  if (error) redirect("/admin/settings?error=shipping-save");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=shipping");
+}
+
+export async function saveUpiProfile(formData: FormData) {
+  const { user, supabase } = await requireStoreAdmin();
+  const payeeName = field(formData, "payeeName");
+  const upiId = field(formData, "upiId").toLowerCase();
+  const qrPath = field(formData, "qrStoragePath");
+  const instructions = field(formData, "customerInstructions");
+  const enable = field(formData, "enableProfile") === "on";
+  if (payeeName.length < 2 || payeeName.length > 120 ||
+      !/^[a-z0-9._-]{2,256}@[a-z0-9.-]{2,128}$/i.test(upiId) ||
+      !qrPath.startsWith("upi/")) {
+    redirect("/admin/settings?error=upi-input");
+  }
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("upi_payment_profiles").upsert({
+    singleton_key: true, payee_name: payeeName, upi_id: upiId,
+    qr_storage_path: qrPath, customer_instructions: instructions.slice(0, 500),
+    is_enabled: enable, verified_by: enable ? user.id : null,
+    verified_at: enable ? now : null, updated_by: user.id,
+  });
+  if (error) redirect("/admin/settings?error=upi-save");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=upi");
+}
+
+export async function uploadUpiQr(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 ||
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    redirect("/admin/settings?error=upi-qr-input");
+  }
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const path = "upi/" + randomUUID() + "." + extension;
+  const { error } = await supabase.storage.from("store-private").upload(path, file, {
+    contentType: file.type, upsert: false, cacheControl: "3600",
+  });
+  if (error) redirect("/admin/settings?error=upi-qr-upload");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?qr=" + encodeURIComponent(path) + "&saved=qr");
+}
