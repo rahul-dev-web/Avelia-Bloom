@@ -1,81 +1,72 @@
-# Avelia Bloom — Supabase backend workspace
+# Avelia Bloom — Supabase backend
 
-## Project discovery and current activation decision — 24 December 2026
+## Live project
 
-A Supabase project named **Avelia-Bloom** has been created and is reachable:
-
-- Project ref: `etbdmiauzlmxywfgfukd`
-- Organization: `rahul-dev-builds`
-- Current region: `eu-west-1` (Europe West / Ireland)
+- Project: Avelia-Bloom
+- Project ref: etbdmiauzlmxywfgfukd
+- Organization: rahul-dev-builds
+- Region: eu-west-1 — owner-selected through Supabase Auto region scan. Retain this project; no Mumbai replacement is planned.
 - Database: PostgreSQL 17.12
-- Platform status: `ACTIVE_HEALTHY`
+- State: ACTIVE_HEALTHY
 
-**Region decision:** The owner selected the current `eu-west-1` region through Supabase's Auto region scan and identified APAC as another available choice. For the current project, retain this existing region; do not create a Mumbai replacement or change projects as part of Phase 1–3. Supabase regions cannot be changed in place. Revisit relocation only if later latency/performance measurements justify a separate migration.
+## Applied migrations
 
-Read-only inspection of the current project found:
+All eight migrations are applied to the live project and mirrored in supabase/migrations:
 
-- No custom tables in `public`, no migrations, no storage buckets, no Edge Functions and no development branches.
-- Supabase platform security, performance and health checks returned no reported issues.
-- Read-only inspection of `pg_default_acl` confirmed broad default grants for `anon`, `authenticated` and `service_role` on future public tables, sequences and functions, for objects created by both `postgres` and `supabase_admin`. These are future-object defaults; no custom objects currently exist. Before Phase 4's first application migration, harden the defaults and give each table/function only explicit least-privilege grants.
-- No application schema or customer data was found in the project.
+1. 20261224050020_phase4_store_core.sql
+2. 20261224050152_phase5_checkout_core.sql
+3. 20261224050301_phase4_admin_workflows.sql
+4. 20261224050359_phase5_checkout_transactions.sql
+5. 20261224050928_phase4_phase5_rls_rpc_hardening.sql
+6. 20261224051648_phase4_phase5_policy_performance.sql
+7. 20261224052016_phase5_payment_submission_guard.sql
+8. 20261224052149_phase4_public_admin_policy_split.sql
 
-For Phase 1–3 and until the Phase 4 activation gate:
-- Retain the current Auto-selected project; do not create a replacement or apply the Phase 4/5 schema drafts yet.
-- Do not add project URLs, publishable keys, secret keys, service-role keys, database passwords, or Auth user IDs to Git.
-- Do not claim that Auth, application RLS, Storage, migrations, or admin CRUD are active.
-- Keep the schema/design assets reviewable in this repository and re-check current Supabase docs before activation.
+lib/supabase/database.types.ts is generated from the live public schema. The app uses @supabase/ssr and @supabase/supabase-js pinned in package.json and the committed lockfile.
 
-## Phase 1–3 database boundary
+## Schema and storage state
 
-The Phase 1–3 storefront uses typed repository-side definitions in `lib/catalogue.ts`. These phases do not include customer accounts, order writes, admin persistence or a live catalogue API, so **no Phase 1–3 database migration is required**. Keep the hosted `public` schema empty rather than creating placeholder tables. The operational relational model starts in Phase 4 and checkout-specific additions start in Phase 5.
+There are 19 public application tables. RLS is enabled on every table. Current records:
 
-## Current files
+- Categories: 4 approved base collection rows.
+- Products and variants: 0.
+- Auth users and store_admins: 0.
+- Shipping PIN rules and UPI payment profiles: 0.
+- Orders, payments and reservations: 0.
 
-- `drafts/phase4_store_schema.sql` — initial relational model and RLS policy design. It is a **draft**, not a generated migration and has not been executed against Postgres.
-- The SQL draft intentionally does not seed sample products or create a Storage bucket. Product data, media paths, policies, and owner roles require approved values and project-specific verification.
+Storage buckets:
 
-## Target architecture
+- product-media: public product photographs, JPEG/PNG/WebP, max 10 MB.
+- payment-proofs: private customer payment proof files, JPEG/PNG/WebP/PDF, max 5 MB.
+- store-private: private UPI QR and store documents, JPEG/PNG/WebP/PDF, max 10 MB.
 
-- Frontend: the existing standalone Next.js App Router application.
-- Backend/database: Supabase Postgres, Auth, Storage and Row Level Security.
-- Admin sign-in: Supabase Auth using cookie-based SSR sessions.
-- Authorization: a database role record in `public.store_admins`, checked server-side and enforced again by RLS. Never use user-editable Auth `user_metadata` as an authorization source.
-- Public read: active collection/product/variant/media records and explicitly public settings only.
-- Private data: orders, addresses, UPI references, payment proofs, shipments, carrier events and admin audit records.
-- Secrets: use the publishable key in browser-safe configuration. Keep secret/service-role credentials server-only; prefer the signed-in user's RLS-scoped client for normal admin operations.
+No sample products, fake SKUs, prices, stock counts, shipping rates, UPI details, users or customer records were seeded.
 
-For Next.js SSR, use `@supabase/ssr` with cookie storage. A server-side auth decision must verify the user with Supabase (for example, `getUser()` / `getClaims()` as documented for the installed release), not rely on an unverified client session object.
+## Security model
 
-## Schema design included in the draft
+- Every public table has RLS enabled.
+- Anonymous users can read active catalogue categories/products/variants/media/collection relationships and public store settings only.
+- Anonymous users have no table-level SELECT or INSERT grant on orders/payments and cannot execute admin RPCs.
+- Authenticated non-admin users are filtered to public catalogue rows; admin-only RPCs reject them. Database-backed store_admins role checks are used, never editable user_metadata.
+- Admin RPCs for inventory, order transition and payment review use SECURITY INVOKER, explicit authenticated grants and RLS checks.
+- The checkout creation, payment-reference, tracking and proof-upload service path requires the server-only SUPABASE_SECRET_KEY; those privileged functions are not executable by anon/authenticated.
+- Public tracking tokens are random bearer tokens; only their SHA-256 hashes are stored. Public status exposes order/payment/shipment status only.
+- Payment proofs and UPI QR assets are private. Admin proof links are signed for 90 seconds.
+- postgres future-object defaults were hardened to revoke anon/authenticated access and function execution. The connected SQL role cannot alter Supabase platform-owned supabase_admin default privileges; this limitation is documented and the application migrations are executed as postgres.
+- Supabase advisors currently report only unused-index informational notices. No security warning, duplicate permissive policy or auth-init-plan warning remained after the hardening migrations.
 
-- Admin membership: `store_admins` (owner/admin roles; no public self-enrolment policy).
-- Catalogue: `store_categories`, `store_products`, `product_variants`, `product_media`, `product_collections`.
-- Inventory: `inventory_movements` as an append-only record of quantity adjustments.
-- Orders: `orders` and immutable product/variant snapshots in `order_items`.
-- Payments: `payments` with separate verification state and private UTR/proof fields.
-- Fulfilment: `shipments` and `shipment_events`.
-- Store content/settings: `store_settings` with an explicit public/private visibility flag.
-- Accountability: `admin_audit_log`.
+## Application wiring
 
-The draft enables RLS on every table, defines explicit policies and grants, prevents anonymous reads of operational records, and keeps the admin predicate in a non-exposed `private` schema. It has not yet been database-tested; the policies must be verified using anon, non-admin authenticated, and admin sessions before release.
+- Public storefront reads active products, variants, media and collection assignments from Supabase using the SSR publishable-key client.
+- Admin pages use the signed-in user's SSR client and RLS, not a server-role key for normal CRUD.
+- Product CRUD, variant CRUD, product media upload, collection placement, inventory adjustment, order list/state transition, payment approval/rejection, PIN rules and UPI setup are wired under protected admin routes.
+- Guest checkout recalculates active product/variant price, stock, shipping and total in one database transaction. Idempotency is enforced by a unique key and payload fingerprint; inventory is reserved with an expiry.
+- Manual payment remains pending until an admin verifies the bank transaction. UTR or proof submission does not verify a payment.
+- Payment rejection releases inventory reservations and does not allow a second UTR against the same order; a new checkout/order is required.
+- Checkout, status tracking and proof upload fail closed while SUPABASE_SECRET_KEY is missing.
 
-## Phase 4 schema activation steps
+## Remaining owner-controlled activation
 
-1. Install and inspect the current Supabase CLI using `supabase --help` and `supabase --version`. The CLI v3 command defaults differ from earlier versions; do not assume hosted commands target the intended project.
-2. Initialise the local Supabase workspace, create a migration using `supabase migration new phase4_store_core`, and copy in the reviewed SQL from the draft.
-3. Run the local Supabase stack and apply/reset the migration locally. Fix SQL errors and verify the security policies before linking to the hosted project.
-4. Add the approved project URL and publishable key to deployment environment settings; keep any secret key server-side only.
-5. Provision the owner's Auth user, add that exact user ID to `store_admins` through a trusted owner workflow, and test the admin path.
-6. Only after explicit owner approval and successful local migration/RLS tests, link this existing Avelia project and push the verified migration to the hosted database.
-7. Generate the TypeScript database types from the live schema and integrate the SSR clients and protected admin workspace.
+See docs/phase4-5-owner-activation.md.
 
-## Verification matrix for the activation phase
-
-| Session | Catalogue read | Orders read | Admin writes |
-| --- | --- | --- | --- |
-| Anonymous | Active records only | Denied | Denied |
-| Authenticated non-admin | Active records only | Denied | Denied |
-| Authenticated owner/admin | Active and draft records | Allowed | Allowed by RLS |
-| Unauthenticated signup | No admin role granted | Denied | Denied |
-
-Additional tests must cover: self-promotion attempts, cross-role access, inactive product/media leakage, non-public settings, UTR and address exposure, stock-adjustment audit history, and direct Data API requests (not only UI hiding).
+The current blocker is not a schema or implementation gap: the project has no Auth users/admin row, no server-only Supabase secret configured in Vercel, no approved saleable product data, no shipping PIN/rate rules and no verified UPI profile. Checkout must not accept orders until those values are supplied. Real admin-session, owner account and end-to-end transaction testing remain manual verification gates.
