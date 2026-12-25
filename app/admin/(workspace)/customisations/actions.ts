@@ -38,8 +38,9 @@ export async function updateCustomisationRequest(formData: FormData) {
   const { error } = await supabase.rpc("admin_update_customisation_request", {
     p_request_id: id,
     p_status: status,
-    p_quoted_price_paise: quotedPricePaise,
-    p_estimated_lead_days: leadDays,
+    // SQL deliberately accepts NULL for an absent quote or lead time; Supabase typegen models function args as non-nullable.
+    p_quoted_price_paise: quotedPricePaise as unknown as number,
+    p_estimated_lead_days: leadDays as unknown as number,
     p_admin_notes: notes,
   });
 
