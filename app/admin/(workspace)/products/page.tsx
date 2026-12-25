@@ -14,7 +14,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const { supabase } = await requireStoreAdmin();
   const params = await searchParams;
   const [{ data: products }, { data: categories }] = await Promise.all([
-    supabase.from("store_products").select("id,slug,name,description,publication_status,created_at,product_variants(id,sku,label,colour,design,price_paise,compare_at_price_paise,inventory_quantity,inventory_mode,is_active),product_media(id,storage_path,alt_text,media_kind)").order("created_at", { ascending: false }),
+    supabase.from("store_products").select("id,slug,name,description,publication_status,created_at,product_variants(id,sku,label,colour,design,price_paise,compare_at_price_paise,inventory_quantity,inventory_mode,is_active,hsn_code,gst_rate,cess_rate,price_tax_mode,uqc_code),product_media(id,storage_path,alt_text,media_kind)").order("created_at", { ascending: false }),
     supabase.from("store_categories").select("id,slug,title,category_kind").eq("is_active", true).order("sort_order"),
   ]);
 
@@ -87,6 +87,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                         <label className={styles.field}>Design<input name="design" defaultValue={variant.design ?? ""} maxLength={120} /></label>
                         <label className={styles.field}>Price (₹)<input name="priceRupees" type="number" min="0" step="0.01" defaultValue={variant.price_paise === null ? "" : (variant.price_paise / 100).toFixed(2)} /></label>
                         <label className={styles.field}>Compare-at price (₹)<input name="compareAtPriceRupees" type="number" min="0" step="0.01" defaultValue={variant.compare_at_price_paise === null ? "" : (variant.compare_at_price_paise / 100).toFixed(2)} /></label>
+                        <label className={styles.field}>HSN code<input name="hsnCode" inputMode="numeric" maxLength={8} pattern="[0-9]{4}([0-9]{2})?([0-9]{2})?" placeholder="CA-confirmed HSN" defaultValue={variant.hsn_code ?? ""} /></label>
+                        <label className={styles.field}>GST rate (%)<input name="gstRate" type="number" min="0" max="100" step="0.01" placeholder="CA-confirmed rate" defaultValue={variant.gst_rate ?? ""} /></label>
+                        <label className={styles.field}>Cess rate (%)<input name="cessRate" type="number" min="0" max="100" step="0.01" defaultValue={variant.cess_rate ?? 0} /></label>
+                        <label className={styles.field}>Catalogue price treatment<select name="priceTaxMode" defaultValue={variant.price_tax_mode ?? "inclusive"}><option value="inclusive">Price includes tax</option><option value="exclusive">Tax added at checkout</option></select></label>
+                        <label className={styles.field}>Unit of quantity (UQC)<input name="uqcCode" maxLength={5} pattern="[A-Za-z]{2,5}" defaultValue={variant.uqc_code ?? "NOS"} /></label>
                         <button className={styles.buttonLight} type="submit">Save variant</button>
                       </form>
                     </div>
@@ -102,8 +107,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                     <label className={styles.field}>Design<input name="design" maxLength={120} /></label>
                     <label className={styles.field}>Price (₹)<input name="priceRupees" type="number" min="0" step="0.01" placeholder="e.g. 499.00" /></label>
                     <label className={styles.field}>Compare-at price (₹)<input name="compareAtPriceRupees" type="number" min="0" step="0.01" placeholder="Optional" /></label>
+                    <label className={styles.field}>HSN code<input name="hsnCode" inputMode="numeric" maxLength={8} pattern="[0-9]{4}([0-9]{2})?([0-9]{2})?" placeholder="Leave blank until CA confirms" /></label>
+                    <label className={styles.field}>GST rate (%)<input name="gstRate" type="number" min="0" max="100" step="0.01" placeholder="Leave blank until CA confirms" /></label>
+                    <label className={styles.field}>Cess rate (%)<input name="cessRate" type="number" min="0" max="100" step="0.01" defaultValue="0" /></label>
+                    <label className={styles.field}>Catalogue price treatment<select name="priceTaxMode" defaultValue="inclusive"><option value="inclusive">Price includes tax</option><option value="exclusive">Tax added at checkout</option></select></label>
+                    <label className={styles.field}>Unit of quantity (UQC)<input name="uqcCode" maxLength={5} pattern="[A-Za-z]{2,5}" defaultValue="NOS" /></label>
                     <label className={styles.field}>Inventory mode<select name="inventoryMode" defaultValue="tracked"><option value="tracked">Tracked</option><option value="made_to_order">Made to order</option><option value="untracked">Untracked</option></select></label>
-                    <p className={styles.muted}>Enter prices in rupees (for example, ₹499.00). The database stores exact paise. Initial stock starts at zero; use Inventory to record an audited adjustment.</p>
+                    <p className={styles.muted}>Enter prices in rupees (for example, ₹499.00). HSN and GST rate must come from the client's CA; blank tax classification prevents a GST Tax Invoice. The database stores exact paise. Initial stock starts at zero.</p>
                     <button className={styles.button} type="submit">Create variant</button>
                   </form>
                 </details>
