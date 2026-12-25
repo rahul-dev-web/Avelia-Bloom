@@ -15,7 +15,7 @@ export async function getStoreAdmin() {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (membershipError || !membership || isStoreAdminRole(membership.role)) {
+    if (membershipError || !membership || !isStoreAdminRole(membership.role)) {
       return null;
     }
 
