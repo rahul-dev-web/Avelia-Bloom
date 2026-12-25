@@ -26,7 +26,7 @@ function safeSlug(value: string) {
 
 function optionalRupeesToPaise(value: string): number | null | undefined {
   if (!value) return null;
-  if (!/^[0-9]{1,8}(?:\\.[0-9]{1,2})?$/.test(value)) return undefined;
+  if (!/^[0-9]{1,8}(?:\.[0-9]{1,2})?$/.test(value)) return undefined;
   const paise = Math.round(Number(value) * 100);
   return Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
 }
