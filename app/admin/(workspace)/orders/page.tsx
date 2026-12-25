@@ -11,7 +11,8 @@ const nextStatuses: Record<string, string[]> = {
   delivered: ["refund_pending"], refund_pending: ["refunded"],
 };
 
-export default async function OrdersPage() {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const params = await searchParams;
   const { supabase } = await requireStoreAdmin();
   const { data: orders } = await supabase.from("orders")
     .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,payment_status,amount_paise,reference,customer_utr,proof_storage_path,created_at)")
@@ -29,7 +30,9 @@ export default async function OrdersPage() {
     <AdminWorkspaceShell activeSection="orders">
       <main className={styles.content}>
         <section className={styles.intro}><p className="eyebrow">Customer purchases</p><h2>Orders</h2><p>Customer records remain private. Payment stays unpaid until an admin verifies the actual bank/UPI receipt. State changes and payment decisions are audited.</p></section>
-        {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and a verified UPI profile.</p> : null}
+        {params.error === "payment-stock-unavailable" ? <p role="alert" className={styles.alert}>Payment approval was stopped because stock is no longer available. Confirm the funds received and arrange an owner-approved refund or stock exception; do not repeatedly retry approval.</p> : null}
+        {params.error === "payment-review" ? <p role="alert" className={styles.alert}>Payment review failed. Check the payment and reservation state before retrying.</p> : null}
+        {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and a verified payment profile.</p> : null}
         <div className={styles.list}>
           {ordersWithProofs.map((order) => (
             <article className={styles.panel} key={order.id}>
