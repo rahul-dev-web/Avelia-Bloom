@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { createServiceClient } from "../supabase/service";
-import { renderGstDocument, renderPaymentReceipt } from "./pdf";
+import { renderGstDocument, renderPaymentReceipt, type InvoicePdfInput } from "./pdf";
 
 export type InvoiceGenerationResult =
   | { ok: true; status: "issued"; invoiceNumber: string }
@@ -17,11 +17,15 @@ export async function generateInvoicePdf(invoiceId: string): Promise<InvoiceGene
     .eq("id", invoiceId).maybeSingle();
   if (error || !invoice) return { ok: false, status: "failed", reason: "invoice_record_unavailable" };
   if (invoice.status === "issued" && invoice.pdf_storage_path) return { ok: true, status: "issued", invoiceNumber: invoice.invoice_number };
+  const documentTypes = ["payment_receipt", "tax_invoice", "bill_of_supply"] as const;
+  const documentType = documentTypes.find((type) => type === invoice.document_type);
+  if (!documentType) return { ok: false, status: "failed", reason: "unsupported_document_type" };
+  const invoiceInput: InvoicePdfInput = { ...invoice, document_type: documentType };
   const storagePath = `invoices/${invoice.id}/${invoice.invoice_number}.pdf`;
   try {
-    const pdf = invoice.document_type === "tax_invoice" || invoice.document_type === "bill_of_supply"
-      ? renderGstDocument(invoice, invoice.document_type)
-      : renderPaymentReceipt(invoice);
+    const pdf = documentType === "tax_invoice" || documentType === "bill_of_supply"
+      ? renderGstDocument(invoiceInput, documentType)
+      : renderPaymentReceipt(invoiceInput);
     const digest = createHash("sha256").update(pdf).digest("hex");
     const { error: uploadError } = await supabase.storage.from("invoice-documents").upload(storagePath, pdf, {
       contentType: "application/pdf", cacheControl: "0", upsert: true,
