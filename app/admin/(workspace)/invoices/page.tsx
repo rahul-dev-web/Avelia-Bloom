@@ -46,6 +46,9 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
       </section>
       {search.error?<p className={styles.alert} role="alert">{errorCopy[search.error]??"The requested invoice action could not be completed."}</p>:null}
       {search.saved?<p className={styles.notice} role="status">{savedCopy[search.saved]??"Invoice operation completed."}</p>:null}
+      {settings?.gst_registration_type==="regular" && (!settings.seller_gstin || !settings.seller_gstin_portal_verified) ?
+        <p className={styles.alert}>GST certificate profile is saved, but the GSTIN is not yet confirmed as Active on the GST Portal. Keep Payment Receipt selected until the number and registration status are verified.</p>
+      :null}
       <section className={styles.panel}><h3>Seller identity and document mode</h3>
         <p className={styles.muted}>Enter the legal seller identity exactly as registered. Keep document mode as Payment Receipt until the GSTIN is checked as Active on the GST Portal and the remaining tax treatments are CA-confirmed.</p>
         <form action={saveInvoiceSettings} className={styles.form}>
