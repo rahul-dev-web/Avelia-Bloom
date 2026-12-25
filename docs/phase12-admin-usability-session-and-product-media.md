@@ -37,6 +37,7 @@ The owner successfully entered the Admin Products screen but reported two usabil
 - Additional gallery uploads support JPEG, PNG and WebP up to 10 MB; the owner can choose Front, Back, Detail, Lifestyle or Other and optionally associate the image with one specific variant or the whole product.
 - Image alt text is captured for accessibility and catalogue quality.
 - Failed initial media upload does not silently publish or delete the draft; the page reports the image failure so the owner can retry from that product's gallery section.
+- Variant prices are now entered in normal INR rupees (for example `499.00`) rather than paise. Server actions validate up to two decimal places and convert to integer paise before writing to Supabase.
 
 ## Commits and verification
 
@@ -47,17 +48,20 @@ The owner successfully entered the Admin Products screen but reported two usabil
 - Primary photo on draft creation: [67f2b24](https://github.com/rahul-dev-web/Avelia-Bloom/commit/67f2b2457b9a7a5ff32426b51b9492796789fe2f)
 - Product gallery/variant attach UI: [ff722e7](https://github.com/rahul-dev-web/Avelia-Bloom/commit/ff722e75b96de04e305fce11e1ae3d9ae8dbaeb5)
 - Responsive gallery styling: [8b52b2d](https://github.com/rahul-dev-web/Avelia-Bloom/commit/8b52b2d1f24efa36fdceddf4783e3e0af679a136)
-- Callback helper naming correction: [0175457](https://github.com/rahul-dev-web/Avelia-Bloom/commit/01754578d0e0b8e99251bd5d9a8d23b490cc32e0)
-- Standard CI passed on latest commit: [CI run 134](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996564).
-- Cloudflare compatibility passed on latest commit: [compatibility run 23](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996607).
+- Callback helper correction: [0175457](https://github.com/rahul-dev-web/Avelia-Bloom/commit/01754578d0e0b8e99251bd5d9a8d23b490cc32e0)
+- Rupee input conversion: [35e1f9e](https://github.com/rahul-dev-web/Avelia-Bloom/commit/35e1f9ed21f8133df78d178d171cc7a824bfc0b8)
+- Product form switched to INR values: [ab8766a](https://github.com/rahul-dev-web/Avelia-Bloom/commit/ab8766acadcbc150df15182279f0f4ef71be0c1d)
+- Decimal validation correction: [914771d](https://github.com/rahul-dev-web/Avelia-Bloom/commit/914771dd066551f05745cae6e0a8c5558202bab9)
+- Standard CI passed on final code commit: [CI run](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51738314091).
+- Cloudflare compatibility passed on final code commit: [compatibility run](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51738314011).
 
 ## Owner's next manual verification
 
-1. In the client-owned Cloudflare dashboard open Workers & Pages → `avelia-bloom` → Deployments and confirm the latest successful deployment includes commit `0175457` or later.
+1. In the client-owned Cloudflare dashboard open Workers & Pages → `avelia-bloom` → Deployments and confirm the latest successful deployment includes commit `914771d` or later.
 2. Open `/admin/login` in the normal Chrome profile, request one link, then open that email link in the same Chrome profile (Gmail in-app browser: use Open in Chrome first).
 3. Reload `/admin/products` and confirm the Owner session remains active.
 4. Confirm the top badge reads "Database connected".
-5. Create a test draft product with a safe internal/test name and a test image, then confirm preview, gallery upload and deletion/archiving behavior before uploading real saleable products. Do not publish test products to the public catalogue.
+5. Create a test draft product with a safe internal/test name and a test image, then confirm preview, gallery upload and variant-specific attachment. Add a test variant with a rupee price such as `499.00` and confirm the storefront displays ₹499 before uploading real saleable products. Do not publish test products to the public catalogue.
 
 ## Not included in this phase
 
