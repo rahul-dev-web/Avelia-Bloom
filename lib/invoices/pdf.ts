@@ -242,6 +242,7 @@ export function renderGstDocument(input: InvoicePdfInput, documentType: GstDocum
   const lines: PdfLine[] = [
     { value: "AVELIA BLOOM", size: 19, bold: true },
     { value: isTaxInvoice ? "TAX INVOICE" : "BILL OF SUPPLY", size: 14, bold: true },
+    ...(!isTaxInvoice ? [{ value: "COMPOSITION TAXABLE PERSON - NOT ELIGIBLE TO COLLECT TAX ON SUPPLIES", size: 8, bold: true }] : []),
     { value: `Document number: ${input.invoice_number}`, size: 10, bold: true },
     { value: `Invoice date: ${issued.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`, size: 9 },
     { value: " " },
