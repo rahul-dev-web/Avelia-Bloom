@@ -131,7 +131,7 @@ where not exists (
 create or replace function public.admin_reorder_product_media(p_product_id uuid, p_media_ids uuid[])
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $function$
 declare
