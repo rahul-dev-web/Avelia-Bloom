@@ -109,6 +109,7 @@ export async function POST(request: NextRequest) {
     items: normalizedItems,
     customer: { name: customerName, phone, email },
     shippingAddress: { ...address, pincode },
+    billingAddress,
     customerNote,
     whatsappOptIn,
     buyerGstin,
