@@ -10,6 +10,7 @@ type CheckoutBody = {
   items?: unknown;
   customer?: unknown;
   shippingAddress?: unknown;
+  billingAddress?: unknown;
   customerNote?: unknown;
   whatsappOptIn?: unknown;
   buyerGstin?: unknown;
@@ -70,7 +71,21 @@ export async function POST(request: NextRequest) {
     line2: safeText(body.shippingAddress.line2, 160),
     city: safeText(body.shippingAddress.city, 80),
     state: safeText(body.shippingAddress.state, 80),
+    stateCode: safeText(body.placeOfSupplyStateCode, 2),
+    pincode,
   };
+  let billingAddress = address;
+  if (body.billingAddress !== null && body.billingAddress !== undefined) {
+    if (!isRecord(body.billingAddress)) return failure("Billing address is invalid.", 400, "INVALID_BILLING_ADDRESS");
+    billingAddress = {
+      line1: safeText(body.billingAddress.line1, 160),
+      line2: safeText(body.billingAddress.line2, 160),
+      city: safeText(body.billingAddress.city, 80),
+      state: safeText(body.billingAddress.state, 80),
+      stateCode: safeText(body.billingAddress.stateCode, 2),
+      pincode: safeText(body.billingAddress.pincode, 6),
+    };
+  }
   const customerNote = safeText(body.customerNote, 500);
   const whatsappOptIn = body.whatsappOptIn === true;
   const buyerGstin = safeText(body.buyerGstin, 15).toUpperCase();
@@ -80,6 +95,8 @@ export async function POST(request: NextRequest) {
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
       !/^[1-9][0-9]{5}$/.test(pincode) || address.line1.length < 4 ||
       address.city.length < 2 || address.state.length < 2 ||
+      (billingAddress.line1.length < 4 || billingAddress.city.length < 2 || billingAddress.state.length < 2 ||
+        !/^[1-9][0-9]{5}$/.test(billingAddress.pincode) || !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(billingAddress.stateCode)) ||
       (buyerGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(buyerGstin)) ||
       !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(placeOfSupplyStateCode)) {
     return failure("Check the name, Indian mobile number, email, address and six-digit PIN.", 400, "INVALID_DELIVERY_DETAILS");
@@ -108,7 +125,6 @@ export async function POST(request: NextRequest) {
     request.headers.get("cf-connecting-ip") ?? "unknown";
   const rateKeyHash = hash(sourceAddress || "unknown");
 
-  const billingAddress = { ...address, pincode };
   const { data, error } = await supabase.rpc("create_checkout_order_gst", {
     p_idempotency_key: idempotencyKey,
     p_request_fingerprint: requestFingerprint,
@@ -119,7 +135,7 @@ export async function POST(request: NextRequest) {
     p_customer_name: customerName,
     p_customer_phone: phone,
     p_customer_email: email,
-    p_shipping_address: billingAddress,
+    p_shipping_address: address,
     p_billing_address: billingAddress,
     p_shipping_pincode: pincode,
     p_place_of_supply_state_code: placeOfSupplyStateCode,
