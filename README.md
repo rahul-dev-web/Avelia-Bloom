@@ -135,3 +135,16 @@ Product prices, stock, shipping offers, reviews, delivery promises, and policies
 - Live Supabase audit is documented in [`supabase/README.md`](supabase/README.md): 18 migrations applied, 29/29 public tables with RLS, six Storage buckets, no Edge Functions or pg_cron jobs, and no warning/critical findings in the latest platform checks.
 - The Cloudflare storefront still requires the documented `npx vinext init` step, a generated-config review, a real vinext build and isolated route/runtime regression tests. Do not fabricate a Wrangler/Vite setup or perform DNS cutover before this passes.
 - Vercel remains untouched as the current origin and rollback target. No client-owned deployment, domain cutover, live payment or production-store launch is claimed.
+
+
+## Current release snapshot — 25 December 2026
+
+The earlier phase notes above are historical implementation records. For the current Cloudflare and owner-activation state, see [Phase 11 — Cloudflare live deployment and supplied brand assets](docs/phase11-cloudflare-live-and-brand-assets.md).
+
+- **Cloudflare storefront:** deployed and opened by the owner at https://avelia-bloom.aveliabloom-official.workers.dev/. Custom domain/DNS cutover is still pending; retain Vercel as rollback.
+- **Supabase:** project transfer to the client's account is confirmed by the owner. The owner Auth UUID and `store_admins` owner role row were provisioned by the owner. Actual magic-link sign-in/admin access remains unverified due to invalid/expired links and Supabase email rate limiting.
+- **Brand assets:** supplied original wordmark is wired into header and footer; concept screenshots are retained under `docs/design-references/` only. CI and Cloudflare compatibility workflows passed on commit `1639556`.
+- **Still required before launch:** resolve owner login, verify Cloudflare environment bindings/secrets, enter approved products/variants/SKUs/prices/stock/photos, configure UPI and shipping, complete Delhivery and WhatsApp provider setup, approve legal/policy content, complete end-to-end and device QA, then connect the custom domain.
+- **Deferred by decision:** custom SMTP and email template changes until the business has a domain and mail provider. AI support and customisation intake remain disabled until their secrets and policy/UAT gates are met.
+
+Do not treat a successful workers.dev deployment or passing CI as proof that payments, shipping, notifications, admin login or the full ecommerce journey are production-ready.
