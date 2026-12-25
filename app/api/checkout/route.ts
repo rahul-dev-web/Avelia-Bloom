@@ -185,7 +185,6 @@ export async function POST(request: NextRequest) {
       : code === "GST_E_INVOICE_REQUIRED" ? "The store requires an IRN / e-invoice integration before accepting GST-invoiced orders."
       : code === "GST_REVERSE_CHARGE_UNSUPPORTED" ? "This order requires a reverse-charge workflow that is not enabled."
       : code === "GST_COMPLIANCE_CONFIRMATION_REQUIRED" ? "The store's GST compliance settings are awaiting CA confirmation."
-      : code === "INVALID_BILLING_ADDRESS" ? "Check the billing address and registered state."
       : code === "INVALID_BUYER_GSTIN" ? "Check the buyer GSTIN format and billing registration state."
       : "Checkout could not be completed. No order was placed.",
       status, code
