@@ -215,3 +215,26 @@ The exact GSTIN was saved to `public.invoice_settings.seller_gstin`. Current sta
 - No product variant has HSN/rate configured; no GST Tax Invoice or Bill of Supply has been issued.
 
 The prior certificate photo reading ending in L was a transcription/visual-reading error. Do not use that earlier reading. Official taxpayer search must still confirm Active status and the legal/trade names / principal place before setting the portal-verification flag.
+
+
+## GST Portal Active status confirmed — 25 December 2026
+
+The owner supplied a screenshot of the official GST Portal Search Taxpayer result for `05IJPPB0312C1ZV`. The visible result shows:
+- Legal Name of Business: ALIYA BISHT
+- Trade Name: AVELIA BLOOM
+- Effective Date: 10/11/2026
+- Constitution: Proprietorship
+- GSTIN/UIN Status: Active
+- Taxpayer Type: Regular
+
+These values match the seller profile already stored from the certificate. Based on this supplied official-portal result, `seller_gstin_portal_verified` was changed to `true` in the live Supabase `invoice_settings` row. The GSTIN also passes the database Mod-36 checksum validator.
+
+Live seller profile is now verified:
+- GSTIN: `05IJPPB0312C1ZV`
+- Portal verification flag: `true`
+- Legal name: `ALIYA BISHT`
+- Trade name: `AVELIA BLOOM`
+- Registration: Regular
+- State code: `05` (Uttarakhand)
+
+**GST invoicing remains disabled.** `document_type` is still `payment_receipt`; shipping tax treatment remains pending CA review; reverse-charge applicability is unconfirmed; e-invoice/IRN status is unconfirmed; no product HSN/rates are configured; automatic document issue remains off. The portal screenshot does not confirm these tax decisions.
