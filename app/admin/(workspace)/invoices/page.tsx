@@ -7,7 +7,7 @@ import { issueInvoice, retryInvoiceGeneration, saveInvoiceSettings } from "../ac
 export const metadata: Metadata = { title: "Invoices", robots: { index: false, follow: false } };
 type Search = { error?: string; saved?: string };
 const errorCopy: Record<string,string> = {
-  "settings-input":"Check seller identity, receipt prefix, GSTIN, State Code and tax configuration fields.",
+  "settings-input":"Check seller identity, receipt prefix, GSTIN checksum, portal-verification status, State Code and tax configuration fields.",
   "gst-configuration-incomplete":"GST document mode needs verified registration details, seller state, product HSN/rates and CA-approved shipping treatment.",
   "settings-save":"Invoice and tax document settings could not be saved.",
   "invoice_configuration_incomplete":"Save the seller's legal name, address and document prefix before issuing a document.",
@@ -25,7 +25,7 @@ const savedCopy: Record<string,string> = {
 
 export default async function InvoicesPage({searchParams}:{searchParams:Promise<Search>}) {
   const [{supabase},search]=await Promise.all([requireStoreAdmin(),searchParams]);
-  const {data:settings}=await supabase.from("invoice_settings").select("seller_legal_name,seller_address,seller_email,seller_phone,invoice_prefix,auto_issue_enabled,document_type,gst_registration_type,seller_gstin,seller_state_code,gst_invoice_prefix,shipping_tax_treatment,shipping_hsn_code,shipping_gst_rate,shipping_cess_rate,shipping_price_tax_mode,reverse_charge_applicable,e_invoice_status,e_invoice_required").eq("singleton_key",true).maybeSingle();
+  const {data:settings}=await supabase.from("invoice_settings").select("seller_legal_name,seller_trade_name,seller_address,seller_email,seller_phone,invoice_prefix,auto_issue_enabled,document_type,gst_registration_type,seller_gstin,seller_gstin_portal_verified,seller_state_code,gst_invoice_prefix,shipping_tax_treatment,shipping_hsn_code,shipping_gst_rate,shipping_cess_rate,shipping_price_tax_mode,reverse_charge_applicable,e_invoice_status,e_invoice_required").eq("singleton_key",true).maybeSingle();
   const canIssueReceipt=Boolean(settings?.seller_legal_name.trim() && settings.seller_address.trim() && settings.invoice_prefix.trim());
   const {data:invoices}=await supabase.from("invoice_documents").select("id,order_id,invoice_number,document_type,status,issued_at,pdf_storage_path,generated_at,generation_error,created_at,orders(order_number,customer_name,total_paise)").order("created_at",{ascending:false}).limit(100);
   const invoicedIds=new Set((invoices??[]).map(invoice=>invoice.order_id));
@@ -47,9 +47,10 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
       {search.error?<p className={styles.alert} role="alert">{errorCopy[search.error]??"The requested invoice action could not be completed."}</p>:null}
       {search.saved?<p className={styles.notice} role="status">{savedCopy[search.saved]??"Invoice operation completed."}</p>:null}
       <section className={styles.panel}><h3>Seller identity and document mode</h3>
-        <p className={styles.muted}>Enter the legal seller identity exactly as registered. Keep document mode as Payment Receipt until registration type, GSTIN, state and tax treatment are CA-confirmed.</p>
+        <p className={styles.muted}>Enter the legal seller identity exactly as registered. Keep document mode as Payment Receipt until the GSTIN is checked as Active on the GST Portal and the remaining tax treatments are CA-confirmed.</p>
         <form action={saveInvoiceSettings} className={styles.form}>
           <label className={styles.field}>Seller legal name<input name="sellerLegalName" required minLength={2} maxLength={160} defaultValue={settings?.seller_legal_name??""}/></label>
+          <label className={styles.field}>GST registered trade name<input name="sellerTradeName" maxLength={160} defaultValue={settings?.seller_trade_name??""}/></label>
           <label className={styles.field}>Receipt prefix<input name="invoicePrefix" required minLength={2} maxLength={12} pattern="[A-Za-z0-9]{2,12}" defaultValue={settings?.invoice_prefix??""}/></label>
           <label className={styles.field+" "+styles.wide}>Seller address<textarea name="sellerAddress" required minLength={5} maxLength={500} defaultValue={settings?.seller_address??""}/></label>
           <label className={styles.field}>Business email<input name="sellerEmail" type="email" maxLength={254} defaultValue={settings?.seller_email??""}/></label>
@@ -59,6 +60,8 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
           <label className={styles.field}>Document mode<select name="documentType" defaultValue={settings?.document_type??"payment_receipt"}><option value="payment_receipt">Payment receipt (non-GST)</option><option value="tax_invoice">GST Tax Invoice (Regular scheme)</option><option value="bill_of_supply">Bill of Supply (Composition scheme)</option></select></label>
           <label className={styles.field}>GST registration type<select name="gstRegistrationType" defaultValue={settings?.gst_registration_type??"unconfirmed"}><option value="unconfirmed">Not confirmed</option><option value="regular">Regular taxpayer</option><option value="composition">Composition scheme</option></select></label>
           <label className={styles.field}>Seller GSTIN<input name="sellerGstin" maxLength={15} autoCapitalize="characters" placeholder="15-character GSTIN" defaultValue={settings?.seller_gstin??""}/></label>
+          <label className={styles.field+" "+styles.wide}><span><input type="checkbox" name="sellerGstinPortalVerified" defaultChecked={settings?.seller_gstin_portal_verified??false}/> GSTIN verified as Active on the GST Portal, and legal/trade name plus principal place of business match this certificate</span></label>
+          <p className={styles.muted+" "+styles.wide}>Tick only after checking Services → Search Taxpayer on gst.gov.in. A valid format/checksum alone does not prove that the GST registration is Active.</p>
           <label className={styles.field}>Seller State Code<input name="sellerStateCode" inputMode="numeric" maxLength={2} pattern="(0[1-9]|[12][0-9]|3[0-8]|97)" placeholder="e.g. 22" defaultValue={settings?.seller_state_code??""}/></label>
           <label className={styles.field}>GST invoice prefix<input name="gstInvoicePrefix" maxLength={3} pattern="[A-Za-z0-9]{2,3}" defaultValue={settings?.gst_invoice_prefix??"AVB"}/></label>
           <label className={styles.field}>Shipping tax treatment<select name="shippingTaxTreatment" defaultValue={settings?.shipping_tax_treatment??"pending_review"}><option value="pending_review">Pending CA review</option><option value="not_applicable">Not applicable (CA confirmed)</option><option value="taxable">Taxable shipping (CA confirmed)</option></select></label>
