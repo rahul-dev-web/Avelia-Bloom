@@ -138,7 +138,12 @@ export async function POST(request: NextRequest) {
       : error.message.includes("GST_SHIPPING_CLASSIFICATION_REQUIRED") ? "GST_SHIPPING_CLASSIFICATION_REQUIRED"
       : error.message.includes("GST_SELLER_OR_PLACE_OF_SUPPLY_INCOMPLETE") ? "GST_SETUP_REQUIRED"
       : error.message.includes("GST_REGULAR_SCHEME_REQUIRED") || error.message.includes("GST_COMPOSITION_SCHEME_REQUIRED") ? "GST_SETUP_REQUIRED"
-      : error.message.includes("GST_CHECKOUT_UPGRADE_REQUIRED") ? "GST_SETUP_REQUIRED"
+      : error.message.includes("GST_CHECKOUT_UPGRADE_REQUIRED") || error.message.includes("GST_SETTINGS_INCOMPLETE") ||
+        error.message.includes("GST_SELLER_OR_PLACE_OF_SUPPLY_INCOMPLETE") || error.message.includes("GST_REGULAR_SCHEME_REQUIRED") ||
+        error.message.includes("GST_COMPOSITION_SCHEME_REQUIRED") || error.message.includes("GST_COMPLIANCE_CONFIRMATION_REQUIRED") ||
+        error.message.includes("GST_SETTINGS_CHANGED_RETRY_CHECKOUT") ? "GST_SETUP_REQUIRED"
+      : error.message.includes("GST_E_INVOICE_REQUIRED") ? "GST_E_INVOICE_REQUIRED"
+      : error.message.includes("GST_REVERSE_CHARGE_UNSUPPORTED") ? "GST_REVERSE_CHARGE_UNSUPPORTED"
       : error.message.includes("INSUFFICIENT_STOCK") ? "OUT_OF_STOCK"
       : error.message.includes("PRODUCT_OR_VARIANT_UNAVAILABLE") ? "ITEM_UNAVAILABLE"
       : error.message.includes("CHECKOUT_RATE_LIMITED") ? "RATE_LIMITED"
