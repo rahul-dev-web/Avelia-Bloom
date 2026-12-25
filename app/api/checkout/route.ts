@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
     p_billing_address: billingAddress,
     p_shipping_pincode: pincode,
     p_place_of_supply_state_code: placeOfSupplyStateCode,
-    p_buyer_gstin: buyerGstin || null,
+    p_buyer_gstin: buyerGstin,
     p_customer_note: customerNote,
     p_items: normalizedItems,
     p_whatsapp_opt_in: whatsappOptIn,
