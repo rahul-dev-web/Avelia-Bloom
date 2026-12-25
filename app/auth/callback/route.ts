@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       errorCode === "flow_state_not_found" ||
       detail.includes("code verifier") ||
       detail.includes("pkce verifier");
-    return redirect(browserMismatch
+    return redirectTo(browserMismatch
       ? "/admin/login?error=browser-mismatch"
       : "/admin/login?error=link-expired");
   }
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     await supabase.auth.signOut();
-    return redirect("/admin/login?error=sign-in-failed");
+    return redirectTo("/admin/login?error=sign-in-failed");
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -79,8 +79,8 @@ export async function GET(request: NextRequest) {
 
   if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
     await supabase.auth.signOut();
-    return redirect("/admin/login?access=not-authorized");
+    return redirectTo("/admin/login?access=not-authorized");
   }
 
-  return redirect(next);
+  return redirectTo(next);
 }
