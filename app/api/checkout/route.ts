@@ -12,6 +12,8 @@ type CheckoutBody = {
   shippingAddress?: unknown;
   customerNote?: unknown;
   whatsappOptIn?: unknown;
+  buyerGstin?: unknown;
+  placeOfSupplyStateCode?: unknown;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -71,11 +73,15 @@ export async function POST(request: NextRequest) {
   };
   const customerNote = safeText(body.customerNote, 500);
   const whatsappOptIn = body.whatsappOptIn === true;
+  const buyerGstin = safeText(body.buyerGstin, 15).toUpperCase();
+  const placeOfSupplyStateCode = safeText(body.placeOfSupplyStateCode, 2);
 
   if (customerName.length < 2 || !/^[6-9][0-9]{9}$/.test(phone) ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
       !/^[1-9][0-9]{5}$/.test(pincode) || address.line1.length < 4 ||
-      address.city.length < 2 || address.state.length < 2) {
+      address.city.length < 2 || address.state.length < 2 ||
+      (buyerGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(buyerGstin)) ||
+      !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(placeOfSupplyStateCode)) {
     return failure("Check the name, Indian mobile number, email, address and six-digit PIN.", 400, "INVALID_DELIVERY_DETAILS");
   }
 
@@ -88,6 +94,8 @@ export async function POST(request: NextRequest) {
     shippingAddress: { ...address, pincode },
     customerNote,
     whatsappOptIn,
+    buyerGstin,
+    placeOfSupplyStateCode,
   });
   const requestFingerprint = hash(canonicalPayload);
   const trackingToken = randomBytes(32).toString("base64url");
@@ -100,7 +108,8 @@ export async function POST(request: NextRequest) {
     request.headers.get("cf-connecting-ip") ?? "unknown";
   const rateKeyHash = hash(sourceAddress || "unknown");
 
-  const { data, error } = await supabase.rpc("create_checkout_order", {
+  const billingAddress = { ...address, pincode };
+  const { data, error } = await supabase.rpc("create_checkout_order_gst", {
     p_idempotency_key: idempotencyKey,
     p_request_fingerprint: requestFingerprint,
     p_tracking_token_hash: trackingTokenHash,
@@ -110,8 +119,11 @@ export async function POST(request: NextRequest) {
     p_customer_name: customerName,
     p_customer_phone: phone,
     p_customer_email: email,
-    p_shipping_address: address,
+    p_shipping_address: billingAddress,
+    p_billing_address: billingAddress,
     p_shipping_pincode: pincode,
+    p_place_of_supply_state_code: placeOfSupplyStateCode,
+    p_buyer_gstin: buyerGstin || null,
     p_customer_note: customerNote,
     p_items: normalizedItems,
     p_whatsapp_opt_in: whatsappOptIn,
@@ -120,6 +132,13 @@ export async function POST(request: NextRequest) {
   if (error) {
     const code = error.message.includes("PIN_NOT_SERVICEABLE") ? "PIN_NOT_SERVICEABLE"
       : error.message.includes("UPI_PROFILE_NOT_READY") ? "PAYMENT_SETUP_REQUIRED"
+      : error.message.includes("GST_PRODUCT_CLASSIFICATION_REQUIRED") ? "GST_PRODUCT_CLASSIFICATION_REQUIRED"
+      : error.message.includes("GST_PRODUCT_HSN_REQUIRED") ? "GST_PRODUCT_HSN_REQUIRED"
+      : error.message.includes("GST_SHIPPING_TREATMENT_REQUIRED") ? "GST_SHIPPING_TREATMENT_REQUIRED"
+      : error.message.includes("GST_SHIPPING_CLASSIFICATION_REQUIRED") ? "GST_SHIPPING_CLASSIFICATION_REQUIRED"
+      : error.message.includes("GST_SELLER_OR_PLACE_OF_SUPPLY_INCOMPLETE") ? "GST_SETUP_REQUIRED"
+      : error.message.includes("GST_REGULAR_SCHEME_REQUIRED") || error.message.includes("GST_COMPOSITION_SCHEME_REQUIRED") ? "GST_SETUP_REQUIRED"
+      : error.message.includes("GST_CHECKOUT_UPGRADE_REQUIRED") ? "GST_SETUP_REQUIRED"
       : error.message.includes("INSUFFICIENT_STOCK") ? "OUT_OF_STOCK"
       : error.message.includes("PRODUCT_OR_VARIANT_UNAVAILABLE") ? "ITEM_UNAVAILABLE"
       : error.message.includes("CHECKOUT_RATE_LIMITED") ? "RATE_LIMITED"
@@ -128,6 +147,7 @@ export async function POST(request: NextRequest) {
       : "CHECKOUT_UNAVAILABLE";
     const status = code === "RATE_LIMITED" ? 429
       : code === "OUT_OF_STOCK" || code === "ITEM_UNAVAILABLE" || code === "IDEMPOTENCY_CONFLICT" ? 409
+      : code.startsWith("GST_") || code === "GST_SETUP_REQUIRED" ? 503
       : code === "PIN_NOT_SERVICEABLE" ? 422
       : code === "INVALID_CHECKOUT" ? 400 : 503;
     return failure(
@@ -166,6 +186,14 @@ export async function POST(request: NextRequest) {
     paymentStatus: result.payment_status ?? "pending",
     subtotalPaise: result.subtotal_paise,
     shippingPaise: result.shipping_paise,
+    shippingTotalPaise: result.shipping_total_paise ?? result.shipping_paise,
+    taxableValuePaise: result.taxable_value_paise ?? result.subtotal_paise,
+    cgstPaise: result.cgst_paise ?? 0,
+    sgstPaise: result.sgst_paise ?? 0,
+    igstPaise: result.igst_paise ?? 0,
+    cessPaise: result.cess_paise ?? 0,
+    taxTotalPaise: result.tax_total_paise ?? 0,
+    documentType: result.document_type ?? "payment_receipt",
     totalPaise: result.total_paise,
     currency: "INR",
     paymentReference: result.payment_reference,
