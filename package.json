@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "verify": "npm run lint && npm run typecheck && npm run build",
-    "test:cloudflare-workers": "node --test cloudflare/avelia-notification-dispatcher/index.test.mjs cloudflare/avelia-support-ai/index.test.mjs lib/security/cloudflare-client-ip.test.mjs lib/catalogue-errors.test.mjs lib/catalogue-browser.test.mjs",
+    "test:cloudflare-workers": "node --test cloudflare/avelia-notification-dispatcher/index.test.mjs cloudflare/avelia-support-ai/index.test.mjs lib/security/cloudflare-client-ip.test.mjs lib/catalogue-errors.test.mjs lib/catalogue-browser.test.mjs lib/checkout-summary.test.mjs",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",

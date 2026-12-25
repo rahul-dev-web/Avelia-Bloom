@@ -35,3 +35,32 @@
   .image, .imagePlaceholder { min-height: 110px; }
   .lineTotal { grid-column: 2; }
 }
+
+
+.itemAlert {
+  margin-top: 0.6rem !important;
+  padding-left: 0.6rem;
+  border-left: 2px solid #8d4f40;
+  color: #713e31 !important;
+  font-size: 0.67rem !important;
+}
+
+.totalRow {
+  margin-top: 0.2rem;
+  border-bottom: 0;
+  color: var(--espresso);
+  font-weight: 700;
+}
+
+.totalRow strong {
+  font-size: 0.72rem;
+  text-align: right;
+}
+
+.quantity button:focus-visible,
+.remove:focus-visible,
+.checkout:focus-visible,
+.continue:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: 3px;
+}
