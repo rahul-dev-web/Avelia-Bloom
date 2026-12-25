@@ -31,6 +31,13 @@ function optionalRupeesToPaise(value: string): number | null | undefined {
   return Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
 }
 
+function optionalPercent(value: string): number | null | undefined {
+  if (!value) return null;
+  if (!/^[0-9]{1,3}(?:\.[0-9]{1,2})?$/.test(value)) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : undefined;
+}
+
 export async function createProduct(formData: FormData) {
   const { supabase } = await requireStoreAdmin();
   const name = field(formData, "name");
@@ -128,13 +135,24 @@ export async function createVariant(formData: FormData) {
   const priceText = field(formData, "priceRupees");
   const compareText = field(formData, "compareAtPriceRupees");
   const inventoryMode = field(formData, "inventoryMode");
+  const hsnCode = field(formData, "hsnCode");
+  const gstRateText = field(formData, "gstRate");
+  const cessRateText = field(formData, "cessRate");
+  const priceTaxMode = field(formData, "priceTaxMode");
+  const uqcCode = field(formData, "uqcCode").toUpperCase() || "NOS";
   const pricePaise = optionalRupeesToPaise(priceText);
   const compareAtPricePaise = optionalRupeesToPaise(compareText);
+  const gstRate = optionalPercent(gstRateText);
+  const cessRate = optionalPercent(cessRateText) ?? 0;
   if (
     !/^[0-9a-f-]{36}$/i.test(productId) ||
     label.length < 1 || label.length > 80 ||
     (sku && sku.length > 80) ||
     !["tracked", "made_to_order", "untracked"].includes(inventoryMode) ||
+    !["inclusive", "exclusive"].includes(priceTaxMode) ||
+    (hsnCode && !/^[0-9]{4}([0-9]{2})?([0-9]{2})?$/.test(hsnCode)) ||
+    gstRate === undefined || cessRateText && optionalPercent(cessRateText) === undefined ||
+    !/^[A-Z]{2,5}$/.test(uqcCode) ||
     pricePaise === undefined ||
     compareAtPricePaise === undefined
   ) redirect("/admin/products?error=variant-input");
@@ -142,6 +160,8 @@ export async function createVariant(formData: FormData) {
   const { error } = await supabase.from("product_variants").insert({
     product_id: productId, label, sku: sku || null, colour: colour || null,
     design: design || null, price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
+    hsn_code: hsnCode || null, gst_rate: gstRate, cess_rate: cessRate,
+    price_tax_mode: priceTaxMode, uqc_code: uqcCode,
     inventory_mode: inventoryMode as "tracked" | "made_to_order" | "untracked",
     inventory_quantity: 0, is_active: true,
   });
@@ -161,15 +181,27 @@ export async function updateVariant(formData: FormData) {
   const design = field(formData, "design");
   const priceText = field(formData, "priceRupees");
   const compareText = field(formData, "compareAtPriceRupees");
+  const hsnCode = field(formData, "hsnCode");
+  const gstRateText = field(formData, "gstRate");
+  const cessRateText = field(formData, "cessRate");
+  const priceTaxMode = field(formData, "priceTaxMode");
+  const uqcCode = field(formData, "uqcCode").toUpperCase() || "NOS";
   const pricePaise = optionalRupeesToPaise(priceText);
   const compareAtPricePaise = optionalRupeesToPaise(compareText);
+  const gstRate = optionalPercent(gstRateText);
+  const cessRate = optionalPercent(cessRateText) ?? 0;
   if (!/^[0-9a-f-]{36}$/i.test(id) || label.length < 1 || label.length > 80 ||
+      (hsnCode && !/^[0-9]{4}([0-9]{2})?([0-9]{2})?$/.test(hsnCode)) ||
+      gstRate === undefined || cessRateText && optionalPercent(cessRateText) === undefined ||
+      !["inclusive", "exclusive"].includes(priceTaxMode) || !/^[A-Z]{2,5}$/.test(uqcCode) ||
       pricePaise === undefined || compareAtPricePaise === undefined) {
     redirect("/admin/products?error=variant-input");
   }
   const { error } = await supabase.from("product_variants").update({
     label, sku: sku || null, colour: colour || null, design: design || null,
     price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
+    hsn_code: hsnCode || null, gst_rate: gstRate, cess_rate: cessRate,
+    price_tax_mode: priceTaxMode, uqc_code: uqcCode,
   }).eq("id", id);
   if (error) redirect("/admin/products?error=variant-save");
   revalidatePath("/admin/products");
@@ -369,14 +401,48 @@ export async function saveInvoiceSettings(formData: FormData) {
   const phone = field(formData, "sellerPhone");
   const prefix = field(formData, "invoicePrefix").toUpperCase();
   const autoIssue = field(formData, "autoIssueEnabled") === "on";
+  const documentType = field(formData, "documentType") || "payment_receipt";
+  const registrationType = field(formData, "gstRegistrationType") || "unconfirmed";
+  const sellerGstin = field(formData, "sellerGstin").toUpperCase();
+  const sellerStateCode = field(formData, "sellerStateCode");
+  const gstInvoicePrefix = field(formData, "gstInvoicePrefix").toUpperCase() || "AVB";
+  const shippingTaxTreatment = field(formData, "shippingTaxTreatment") || "pending_review";
+  const shippingHsnCode = field(formData, "shippingHsnCode");
+  const shippingGstRateText = field(formData, "shippingGstRate");
+  const shippingGstRate = optionalPercent(shippingGstRateText);
+  const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
   if (legalName.length < 2 || legalName.length > 160 || address.length < 5 || address.length > 500 ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 254 || phone.length > 32 ||
-      !/^[A-Z0-9]{2,12}$/.test(prefix)) redirect("/admin/invoices?error=settings-input");
+      !/^[A-Z0-9]{2,12}$/.test(prefix) ||
+      !["payment_receipt", "tax_invoice", "bill_of_supply"].includes(documentType) ||
+      !["unconfirmed", "regular", "composition"].includes(registrationType) ||
+      (sellerGstin && !gstinPattern.test(sellerGstin)) ||
+      (sellerStateCode && !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(sellerStateCode)) ||
+      (sellerGstin && sellerStateCode && sellerGstin.slice(0,2) !== sellerStateCode) ||
+      !/^[A-Z0-9]{2,3}$/.test(gstInvoicePrefix) ||
+      !["pending_review", "not_applicable", "taxable"].includes(shippingTaxTreatment) ||
+      (shippingHsnCode && !/^[0-9]{4}([0-9]{2})?([0-9]{2})?$/.test(shippingHsnCode)) ||
+      shippingGstRate === undefined) redirect("/admin/invoices?error=settings-input");
+
+  if (documentType === "tax_invoice" && (registrationType !== "regular" || !sellerGstin || !sellerStateCode ||
+      sellerGstin.slice(0,2) !== sellerStateCode || shippingTaxTreatment === "pending_review" ||
+      (shippingTaxTreatment === "taxable" && (!shippingHsnCode || shippingGstRate === null)))) {
+    redirect("/admin/invoices?error=gst-configuration-incomplete");
+  }
+  if (documentType === "bill_of_supply" && (registrationType !== "composition" || !sellerGstin || !sellerStateCode ||
+      sellerGstin.slice(0,2) !== sellerStateCode)) {
+    redirect("/admin/invoices?error=gst-configuration-incomplete");
+  }
+
   const { error } = await supabase.from("invoice_settings").upsert({
-    singleton_key: true, document_type: "payment_receipt", seller_legal_name: legalName,
-    seller_address: address, seller_email: email || null, seller_phone: phone || null,
-    invoice_prefix: prefix, auto_issue_enabled: autoIssue, updated_by: user.id,
-    updated_at: new Date().toISOString(),
+    singleton_key: true, document_type: documentType, gst_registration_type: registrationType,
+    seller_legal_name: legalName, seller_address: address, seller_email: email || null,
+    seller_phone: phone || null, invoice_prefix: prefix, auto_issue_enabled: autoIssue,
+    seller_gstin: sellerGstin || null, seller_state_code: sellerStateCode || null,
+    gst_invoice_prefix: gstInvoicePrefix, shipping_tax_treatment: shippingTaxTreatment,
+    shipping_hsn_code: shippingHsnCode || null, shipping_gst_rate: shippingGstRate,
+    updated_by: user.id, updated_at: new Date().toISOString(),
   });
   if (error) redirect("/admin/invoices?error=settings-save");
   revalidatePath("/admin/invoices");
