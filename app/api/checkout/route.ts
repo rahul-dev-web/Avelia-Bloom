@@ -160,6 +160,9 @@ export async function POST(request: NextRequest) {
         error.message.includes("GST_SETTINGS_CHANGED_RETRY_CHECKOUT") ? "GST_SETUP_REQUIRED"
       : error.message.includes("GST_E_INVOICE_REQUIRED") ? "GST_E_INVOICE_REQUIRED"
       : error.message.includes("GST_REVERSE_CHARGE_UNSUPPORTED") ? "GST_REVERSE_CHARGE_UNSUPPORTED"
+      : error.message.includes("GST_COMPLIANCE_CONFIRMATION_REQUIRED") ? "GST_COMPLIANCE_CONFIRMATION_REQUIRED"
+      : error.message.includes("INVALID_BUYER_GSTIN") ? "INVALID_BUYER_GSTIN"
+      : error.message.includes("GST_SETTINGS_CHANGED_RETRY_CHECKOUT") ? "GST_SETUP_REQUIRED"
       : error.message.includes("INSUFFICIENT_STOCK") ? "OUT_OF_STOCK"
       : error.message.includes("PRODUCT_OR_VARIANT_UNAVAILABLE") ? "ITEM_UNAVAILABLE"
       : error.message.includes("CHECKOUT_RATE_LIMITED") ? "RATE_LIMITED"
@@ -178,6 +181,11 @@ export async function POST(request: NextRequest) {
       : code === "ITEM_UNAVAILABLE" ? "One or more items are not available."
       : code === "IDEMPOTENCY_CONFLICT" ? "This checkout key was already used with different details. Start checkout again."
       : code === "RATE_LIMITED" ? "Too many checkout attempts. Try again later."
+      : code === "GST_E_INVOICE_REQUIRED" ? "The store requires an IRN / e-invoice integration before accepting GST-invoiced orders."
+      : code === "GST_REVERSE_CHARGE_UNSUPPORTED" ? "This order requires a reverse-charge workflow that is not enabled."
+      : code === "GST_COMPLIANCE_CONFIRMATION_REQUIRED" ? "The store's GST compliance settings are awaiting CA confirmation."
+      : code === "INVALID_BILLING_ADDRESS" ? "Check the billing address and registered state."
+      : code === "INVALID_BUYER_GSTIN" ? "Check the buyer GSTIN format and billing registration state."
       : "Checkout could not be completed. No order was placed.",
       status, code
     );
