@@ -360,11 +360,19 @@ export type Database = {
           auto_issue_enabled: boolean
           created_at: string
           document_type: string
+          e_invoice_required: boolean
+          gst_invoice_prefix: string
+          gst_registration_type: string
           invoice_prefix: string
           seller_address: string
           seller_email: string | null
+          seller_gstin: string | null
           seller_legal_name: string
           seller_phone: string | null
+          seller_state_code: string | null
+          shipping_gst_rate: number | null
+          shipping_hsn_code: string | null
+          shipping_tax_treatment: string
           singleton_key: boolean
           updated_at: string
           updated_by: string | null
@@ -374,11 +382,19 @@ export type Database = {
           auto_issue_enabled?: boolean
           created_at?: string
           document_type?: string
+          e_invoice_required?: boolean
+          gst_invoice_prefix?: string
+          gst_registration_type?: string
           invoice_prefix?: string
           seller_address?: string
           seller_email?: string | null
+          seller_gstin?: string | null
           seller_legal_name?: string
           seller_phone?: string | null
+          seller_state_code?: string | null
+          shipping_gst_rate?: number | null
+          shipping_hsn_code?: string | null
+          shipping_tax_treatment?: string
           singleton_key?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -387,11 +403,19 @@ export type Database = {
           auto_issue_enabled?: boolean
           created_at?: string
           document_type?: string
+          e_invoice_required?: boolean
+          gst_invoice_prefix?: string
+          gst_registration_type?: string
           invoice_prefix?: string
           seller_address?: string
           seller_email?: string | null
+          seller_gstin?: string | null
           seller_legal_name?: string
           seller_phone?: string | null
+          seller_state_code?: string | null
+          shipping_gst_rate?: number | null
+          shipping_hsn_code?: string | null
+          shipping_tax_treatment?: string
           singleton_key?: boolean
           updated_at?: string
           updated_by?: string | null
@@ -560,51 +584,81 @@ export type Database = {
       }
       order_items: {
         Row: {
+          cess_paise: number
+          cess_rate_snapshot: number
+          cgst_paise: number
           colour_snapshot: string | null
           created_at: string
           design_snapshot: string | null
+          gst_rate_snapshot: number | null
+          hsn_code_snapshot: string | null
           id: string
+          igst_paise: number
           line_total_paise: number
           order_id: string
+          price_tax_mode_snapshot: string
           product_id: string | null
           product_name_snapshot: string
           product_slug_snapshot: string
           quantity: number
+          sgst_paise: number
           sku_snapshot: string | null
+          taxable_value_paise: number
           unit_price_paise: number
+          uqc_code_snapshot: string
           variant_id: string | null
           variant_label_snapshot: string
         }
         ComputedFields: never
         Insert: {
+          cess_paise?: number
+          cess_rate_snapshot?: number
+          cgst_paise?: number
           colour_snapshot?: string | null
           created_at?: string
           design_snapshot?: string | null
+          gst_rate_snapshot?: number | null
+          hsn_code_snapshot?: string | null
           id?: string
+          igst_paise?: number
           line_total_paise: number
           order_id: string
+          price_tax_mode_snapshot?: string
           product_id?: string | null
           product_name_snapshot: string
           product_slug_snapshot: string
           quantity: number
+          sgst_paise?: number
           sku_snapshot?: string | null
+          taxable_value_paise?: number
           unit_price_paise: number
+          uqc_code_snapshot?: string
           variant_id?: string | null
           variant_label_snapshot: string
         }
         Update: {
+          cess_paise?: number
+          cess_rate_snapshot?: number
+          cgst_paise?: number
           colour_snapshot?: string | null
           created_at?: string
           design_snapshot?: string | null
+          gst_rate_snapshot?: number | null
+          hsn_code_snapshot?: string | null
           id?: string
+          igst_paise?: number
           line_total_paise?: number
           order_id?: string
+          price_tax_mode_snapshot?: string
           product_id?: string | null
           product_name_snapshot?: string
           product_slug_snapshot?: string
           quantity?: number
+          sgst_paise?: number
           sku_snapshot?: string | null
+          taxable_value_paise?: number
           unit_price_paise?: number
+          uqc_code_snapshot?: string
           variant_id?: string | null
           variant_label_snapshot?: string
         }
@@ -634,6 +688,10 @@ export type Database = {
       }
       orders: {
         Row: {
+          billing_address: NonNullable<Json>
+          buyer_gstin: string | null
+          cess_paise: number
+          cgst_paise: number
           created_at: string
           currency: string
           customer_email: string | null
@@ -642,23 +700,34 @@ export type Database = {
           customer_phone: string
           discount_paise: number
           id: string
+          igst_paise: number
           order_number: string
           order_status: string
           payment_status: string
+          place_of_supply_state_code: string | null
           public_tracking_token_expires_at: string | null
           public_tracking_token_hash: string
           public_tracking_token_issued_at: string | null
           public_tracking_token_revoked_at: string | null
           public_tracking_token_version: number
+          sgst_paise: number
           shipping_address: NonNullable<Json>
           shipping_paise: number
           shipping_pincode: string
           subtotal_paise: number
+          tax_engine_version: string | null
+          tax_snapshot: NonNullable<Json>
+          tax_total_paise: number
+          taxable_value_paise: number
           total_paise: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          billing_address?: NonNullable<Json>
+          buyer_gstin?: string | null
+          cess_paise?: number
+          cgst_paise?: number
           created_at?: string
           currency?: string
           customer_email?: string | null
@@ -667,22 +736,33 @@ export type Database = {
           customer_phone: string
           discount_paise?: number
           id?: string
+          igst_paise?: number
           order_number: string
           order_status?: string
           payment_status?: string
+          place_of_supply_state_code?: string | null
           public_tracking_token_expires_at?: string | null
           public_tracking_token_hash: string
           public_tracking_token_issued_at?: string | null
           public_tracking_token_revoked_at?: string | null
           public_tracking_token_version?: number
+          sgst_paise?: number
           shipping_address: NonNullable<Json>
           shipping_paise?: number
           shipping_pincode: string
           subtotal_paise: number
+          tax_engine_version?: string | null
+          tax_snapshot?: NonNullable<Json>
+          tax_total_paise?: number
+          taxable_value_paise?: number
           total_paise: number
           updated_at?: string
         }
         Update: {
+          billing_address?: NonNullable<Json>
+          buyer_gstin?: string | null
+          cess_paise?: number
+          cgst_paise?: number
           created_at?: string
           currency?: string
           customer_email?: string | null
@@ -691,18 +771,25 @@ export type Database = {
           customer_phone?: string
           discount_paise?: number
           id?: string
+          igst_paise?: number
           order_number?: string
           order_status?: string
           payment_status?: string
+          place_of_supply_state_code?: string | null
           public_tracking_token_expires_at?: string | null
           public_tracking_token_hash?: string
           public_tracking_token_issued_at?: string | null
           public_tracking_token_revoked_at?: string | null
           public_tracking_token_version?: number
+          sgst_paise?: number
           shipping_address?: NonNullable<Json>
           shipping_paise?: number
           shipping_pincode?: string
           subtotal_paise?: number
+          tax_engine_version?: string | null
+          tax_snapshot?: NonNullable<Json>
+          tax_total_paise?: number
+          taxable_value_paise?: number
           total_paise?: number
           updated_at?: string
         }
@@ -853,10 +940,13 @@ export type Database = {
       }
       product_variants: {
         Row: {
+          cess_rate: number
           colour: string | null
           compare_at_price_paise: number | null
           created_at: string
           design: string | null
+          gst_rate: number | null
+          hsn_code: string | null
           id: string
           inventory_mode: string
           inventory_quantity: number
@@ -864,16 +954,21 @@ export type Database = {
           label: string
           low_stock_threshold: number
           price_paise: number | null
+          price_tax_mode: string
           product_id: string
           sku: string | null
           updated_at: string
+          uqc_code: string
         }
         ComputedFields: never
         Insert: {
+          cess_rate?: number
           colour?: string | null
           compare_at_price_paise?: number | null
           created_at?: string
           design?: string | null
+          gst_rate?: number | null
+          hsn_code?: string | null
           id?: string
           inventory_mode?: string
           inventory_quantity?: number
@@ -881,15 +976,20 @@ export type Database = {
           label: string
           low_stock_threshold?: number
           price_paise?: number | null
+          price_tax_mode?: string
           product_id: string
           sku?: string | null
           updated_at?: string
+          uqc_code?: string
         }
         Update: {
+          cess_rate?: number
           colour?: string | null
           compare_at_price_paise?: number | null
           created_at?: string
           design?: string | null
+          gst_rate?: number | null
+          hsn_code?: string | null
           id?: string
           inventory_mode?: string
           inventory_quantity?: number
@@ -897,9 +997,11 @@ export type Database = {
           label?: string
           low_stock_threshold?: number
           price_paise?: number | null
+          price_tax_mode?: string
           product_id?: string
           sku?: string | null
           updated_at?: string
+          uqc_code?: string
         }
         Relationships: [
           {
@@ -1402,8 +1504,8 @@ export type Database = {
       admin_update_customisation_request: {
         Args: {
           p_admin_notes: string
-          p_estimated_lead_days: number | null
-          p_quoted_price_paise: number | null
+          p_estimated_lead_days: number
+          p_quoted_price_paise: number
           p_request_id: string
           p_status: string
         }
@@ -1442,10 +1544,10 @@ export type Database = {
       }
       create_checkout_order: {
         Args: {
-          p_customer_email: string | null
+          p_customer_email: string
           p_customer_name: string
           p_customer_note: string
-          p_customer_phone: string | null
+          p_customer_phone: string
           p_idempotency_key: string
           p_items: Json
           p_order_number: string
@@ -1487,7 +1589,7 @@ export type Database = {
           p_customer_phone: string
           p_design_direction: string
           p_privacy_notice_version: string
-          p_reference_file_path: string | null
+          p_reference_file_path: string
           p_request_code: string
           p_request_type: string
           p_source_ip_hash: string
