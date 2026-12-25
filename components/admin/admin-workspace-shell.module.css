@@ -114,13 +114,23 @@
   letter-spacing: -0.04em;
 }
 
-.lockedBadge {
+.connectedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid rgb(140 97 57 / 30%);
-  background: #f7eadb;
-  color: #80542f;
+  border: 1px solid rgb(57 112 78 / 24%);
+  background: #edf5ee;
+  color: #315c3e;
   font-size: 0.67rem;
   font-weight: 700;
+}
+
+.connectedDot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #438b59;
 }
 
 .welcome {
