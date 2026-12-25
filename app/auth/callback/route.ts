@@ -1,6 +1,7 @@
+import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "../../../lib/supabase/server";
+import type { Database } from "../../../lib/supabase/database.types";
 
 const allowedOtpTypes: EmailOtpType[] = ["invite", "email", "magiclink"];
 
@@ -12,26 +13,62 @@ export async function GET(request: NextRequest) {
   const requestedNext = url.searchParams.get("next") ?? "/admin";
   const next = requestedNext.startsWith("/admin") ? requestedNext : "/admin";
 
-  // Supabase's default email templates use ConfirmationURL. With PKCE,
-  // Supabase redirects here with a code. Custom token-hash templates instead
-  // send token_hash and type directly to this callback.
   if (!code && (!tokenHash || !type || !allowedOtpTypes.includes(type))) {
     return NextResponse.redirect(new URL("/admin/login?error=invalid-link", request.url));
   }
 
-  const supabase = await createClient();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !publishableKey) {
+    return NextResponse.redirect(new URL("/admin/login?error=configuration", request.url));
+  }
+
+  // Keep one redirect response for the whole callback. Supabase SSR writes
+  // refreshed session cookies to this exact response before it is returned.
+  const response = NextResponse.redirect(new URL("/admin", request.url));
+  const redirectTo = (path: string) => {
+    response.headers.set("Location", new URL(path, request.url).toString());
+    return response;
+  };
+
+  const supabase = createServerClient<Database>(supabaseUrl, publishableKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet, headers) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          request.cookies.set(name, value);
+          response.cookies.set(name, value, options);
+        });
+        Object.entries(headers ?? {}).forEach(([name, value]) => {
+          response.headers.set(name, value);
+        });
+      },
+    },
+  });
+
   const { error } = code
     ? await supabase.auth.exchangeCodeForSession(code)
     : await supabase.auth.verifyOtp({ token_hash: tokenHash!, type: type! });
 
   if (error) {
-    return NextResponse.redirect(new URL("/admin/login?error=link-expired", request.url));
+    const errorCode = error.code?.toLowerCase() ?? "";
+    const detail = error.message.toLowerCase();
+    const browserMismatch =
+      errorCode === "bad_code_verifier" ||
+      errorCode === "flow_state_not_found" ||
+      detail.includes("code verifier") ||
+      detail.includes("pkce verifier");
+    return redirect(browserMismatch
+      ? "/admin/login?error=browser-mismatch"
+      : "/admin/login?error=link-expired");
   }
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(new URL("/admin/login?error=sign-in-failed", request.url));
+    return redirect("/admin/login?error=sign-in-failed");
   }
 
   const { data: membership, error: membershipError } = await supabase
@@ -42,8 +79,8 @@ export async function GET(request: NextRequest) {
 
   if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(new URL("/admin/login?access=not-authorized", request.url));
+    return redirect("/admin/login?access=not-authorized");
   }
 
-  return NextResponse.redirect(new URL(next, request.url));
+  return redirect(next);
 }
