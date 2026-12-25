@@ -85,8 +85,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                         <label className={styles.field}>SKU<input name="sku" defaultValue={variant.sku ?? ""} maxLength={80} /></label>
                         <label className={styles.field}>Colour<input name="colour" defaultValue={variant.colour ?? ""} maxLength={80} /></label>
                         <label className={styles.field}>Design<input name="design" defaultValue={variant.design ?? ""} maxLength={120} /></label>
-                        <label className={styles.field}>Price (paise)<input name="pricePaise" type="number" min="0" step="1" defaultValue={variant.price_paise ?? ""} /></label>
-                        <label className={styles.field}>Compare-at (paise)<input name="compareAtPricePaise" type="number" min="0" step="1" defaultValue={variant.compare_at_price_paise ?? ""} /></label>
+                        <label className={styles.field}>Price (₹)<input name="priceRupees" type="number" min="0" step="0.01" defaultValue={variant.price_paise === null ? "" : (variant.price_paise / 100).toFixed(2)} /></label>
+                        <label className={styles.field}>Compare-at price (₹)<input name="compareAtPriceRupees" type="number" min="0" step="0.01" defaultValue={variant.compare_at_price_paise === null ? "" : (variant.compare_at_price_paise / 100).toFixed(2)} /></label>
                         <button className={styles.buttonLight} type="submit">Save variant</button>
                       </form>
                     </div>
@@ -100,10 +100,10 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                     <label className={styles.field}>SKU<input name="sku" maxLength={80} /></label>
                     <label className={styles.field}>Colour<input name="colour" maxLength={80} /></label>
                     <label className={styles.field}>Design<input name="design" maxLength={120} /></label>
-                    <label className={styles.field}>Price in paise<input name="pricePaise" type="number" min="0" step="1" /></label>
-                    <label className={styles.field}>Compare-at price in paise<input name="compareAtPricePaise" type="number" min="0" step="1" /></label>
+                    <label className={styles.field}>Price (₹)<input name="priceRupees" type="number" min="0" step="0.01" placeholder="e.g. 499.00" /></label>
+                    <label className={styles.field}>Compare-at price (₹)<input name="compareAtPriceRupees" type="number" min="0" step="0.01" placeholder="Optional" /></label>
                     <label className={styles.field}>Inventory mode<select name="inventoryMode" defaultValue="tracked"><option value="tracked">Tracked</option><option value="made_to_order">Made to order</option><option value="untracked">Untracked</option></select></label>
-                    <p className={styles.muted}>Initial stock starts at zero. Use Inventory to record an audited adjustment.</p>
+                    <p className={styles.muted}>Enter prices in rupees (for example, ₹499.00). The database stores exact paise. Initial stock starts at zero; use Inventory to record an audited adjustment.</p>
                     <button className={styles.button} type="submit">Create variant</button>
                   </form>
                 </details>
