@@ -24,6 +24,13 @@ function safeSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
+function optionalRupeesToPaise(value: string): number | null | undefined {
+  if (!value) return null;
+  if (!/^[0-9]{1,8}(?:\\.[0-9]{1,2})?$/.test(value)) return undefined;
+  const paise = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(paise) && paise >= 0 ? paise : undefined;
+}
+
 export async function createProduct(formData: FormData) {
   const { supabase } = await requireStoreAdmin();
   const name = field(formData, "name");
@@ -118,23 +125,23 @@ export async function createVariant(formData: FormData) {
   const sku = field(formData, "sku").toUpperCase();
   const colour = field(formData, "colour");
   const design = field(formData, "design");
-  const priceText = field(formData, "pricePaise");
-  const compareText = field(formData, "compareAtPricePaise");
+  const priceText = field(formData, "priceRupees");
+  const compareText = field(formData, "compareAtPriceRupees");
   const inventoryMode = field(formData, "inventoryMode");
-  const price = optionalInteger(priceText);
-  const compareAt = optionalInteger(compareText);
+  const pricePaise = optionalRupeesToPaise(priceText);
+  const compareAtPricePaise = optionalRupeesToPaise(compareText);
   if (
     !/^[0-9a-f-]{36}$/i.test(productId) ||
     label.length < 1 || label.length > 80 ||
     (sku && sku.length > 80) ||
     !["tracked", "made_to_order", "untracked"].includes(inventoryMode) ||
-    (priceText && price === null) ||
-    (compareText && compareAt === null)
+    pricePaise === undefined ||
+    compareAtPricePaise === undefined
   ) redirect("/admin/products?error=variant-input");
 
   const { error } = await supabase.from("product_variants").insert({
     product_id: productId, label, sku: sku || null, colour: colour || null,
-    design: design || null, price_paise: price, compare_at_price_paise: compareAt,
+    design: design || null, price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
     inventory_mode: inventoryMode as "tracked" | "made_to_order" | "untracked",
     inventory_quantity: 0, is_active: true,
   });
@@ -152,17 +159,17 @@ export async function updateVariant(formData: FormData) {
   const sku = field(formData, "sku").toUpperCase();
   const colour = field(formData, "colour");
   const design = field(formData, "design");
-  const priceText = field(formData, "pricePaise");
-  const compareText = field(formData, "compareAtPricePaise");
-  const price = optionalInteger(priceText);
-  const compareAt = optionalInteger(compareText);
+  const priceText = field(formData, "priceRupees");
+  const compareText = field(formData, "compareAtPriceRupees");
+  const pricePaise = optionalRupeesToPaise(priceText);
+  const compareAtPricePaise = optionalRupeesToPaise(compareText);
   if (!/^[0-9a-f-]{36}$/i.test(id) || label.length < 1 || label.length > 80 ||
-      (priceText && price === null) || (compareText && compareAt === null)) {
+      pricePaise === undefined || compareAtPricePaise === undefined) {
     redirect("/admin/products?error=variant-input");
   }
   const { error } = await supabase.from("product_variants").update({
     label, sku: sku || null, colour: colour || null, design: design || null,
-    price_paise: price, compare_at_price_paise: compareAt,
+    price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
   }).eq("id", id);
   if (error) redirect("/admin/products?error=variant-save");
   revalidatePath("/admin/products");
