@@ -370,8 +370,10 @@ export type Database = {
           seller_legal_name: string
           seller_phone: string | null
           seller_state_code: string | null
+          shipping_cess_rate: number
           shipping_gst_rate: number | null
           shipping_hsn_code: string | null
+          shipping_price_tax_mode: string
           shipping_tax_treatment: string
           singleton_key: boolean
           updated_at: string
@@ -392,8 +394,10 @@ export type Database = {
           seller_legal_name?: string
           seller_phone?: string | null
           seller_state_code?: string | null
+          shipping_cess_rate?: number
           shipping_gst_rate?: number | null
           shipping_hsn_code?: string | null
+          shipping_price_tax_mode?: string
           shipping_tax_treatment?: string
           singleton_key?: boolean
           updated_at?: string
@@ -413,8 +417,10 @@ export type Database = {
           seller_legal_name?: string
           seller_phone?: string | null
           seller_state_code?: string | null
+          shipping_cess_rate?: number
           shipping_gst_rate?: number | null
           shipping_hsn_code?: string | null
+          shipping_price_tax_mode?: string
           shipping_tax_treatment?: string
           singleton_key?: boolean
           updated_at?: string
@@ -712,8 +718,13 @@ export type Database = {
           public_tracking_token_version: number
           sgst_paise: number
           shipping_address: NonNullable<Json>
+          shipping_cess_paise: number
+          shipping_cgst_paise: number
+          shipping_igst_paise: number
           shipping_paise: number
           shipping_pincode: string
+          shipping_sgst_paise: number
+          shipping_taxable_value_paise: number
           subtotal_paise: number
           tax_engine_version: string | null
           tax_snapshot: NonNullable<Json>
@@ -748,8 +759,13 @@ export type Database = {
           public_tracking_token_version?: number
           sgst_paise?: number
           shipping_address: NonNullable<Json>
+          shipping_cess_paise?: number
+          shipping_cgst_paise?: number
+          shipping_igst_paise?: number
           shipping_paise?: number
           shipping_pincode: string
+          shipping_sgst_paise?: number
+          shipping_taxable_value_paise?: number
           subtotal_paise: number
           tax_engine_version?: string | null
           tax_snapshot?: NonNullable<Json>
@@ -783,8 +799,13 @@ export type Database = {
           public_tracking_token_version?: number
           sgst_paise?: number
           shipping_address?: NonNullable<Json>
+          shipping_cess_paise?: number
+          shipping_cgst_paise?: number
+          shipping_igst_paise?: number
           shipping_paise?: number
           shipping_pincode?: string
+          shipping_sgst_paise?: number
+          shipping_taxable_value_paise?: number
           subtotal_paise?: number
           tax_engine_version?: string | null
           tax_snapshot?: NonNullable<Json>
@@ -1552,6 +1573,28 @@ export type Database = {
           p_items: Json
           p_order_number: string
           p_payment_reference: string
+          p_rate_key_hash: string
+          p_request_fingerprint: string
+          p_shipping_address: Json
+          p_shipping_pincode: string
+          p_tracking_token_hash: string
+          p_whatsapp_opt_in?: boolean
+        }
+        Returns: Json
+      }
+      create_checkout_order_gst: {
+        Args: {
+          p_billing_address: Json
+          p_buyer_gstin: string
+          p_customer_email: string
+          p_customer_name: string
+          p_customer_note: string
+          p_customer_phone: string
+          p_idempotency_key: string
+          p_items: Json
+          p_order_number: string
+          p_payment_reference: string
+          p_place_of_supply_state_code: string
           p_rate_key_hash: string
           p_request_fingerprint: string
           p_shipping_address: Json
