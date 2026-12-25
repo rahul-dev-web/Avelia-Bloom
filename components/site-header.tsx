@@ -12,7 +12,15 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link className="brand-home" href="/" aria-label="Avelia Bloom home">
-        <Image className="brand-logo" src="/avelia-bloom-logo.webp" alt="Avelia Bloom — Carry love, Carry vibe" width={300} height={70} priority />
+        <Image
+          className="brand-logo"
+          src="/avelia-bloom-wordmark.jpg"
+          alt="Avelia Bloom — Carry love, Carry vibe"
+          width={320}
+          height={77}
+          priority
+          sizes="(max-width: 760px) 58vw, 250px"
+        />
       </Link>
       <nav className="desktop-nav" aria-label="Main navigation">
         <Link href="/shop">Shop all</Link>
