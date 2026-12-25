@@ -29,14 +29,51 @@ export async function createProduct(formData: FormData) {
   const name = field(formData, "name");
   const slug = safeSlug(field(formData, "slug") || name);
   const description = field(formData, "description");
+  const primaryImage = formData.get("primaryImage");
+  const primaryImageAltText = field(formData, "primaryImageAltText");
+  const hasPrimaryImage = primaryImage instanceof File && primaryImage.size > 0;
+
   if (name.length < 2 || name.length > 120 || slug.length < 2 || slug.length > 120) {
     redirect("/admin/products?error=product-input");
   }
+  if (hasPrimaryImage && (
+    primaryImage.size > 10 * 1024 * 1024 ||
+    !["image/jpeg", "image/png", "image/webp"].includes(primaryImage.type) ||
+    primaryImageAltText.length < 3 || primaryImageAltText.length > 200
+  )) {
+    redirect("/admin/products?error=media-input");
+  }
 
-  const { error } = await supabase.from("store_products").insert({
-    name, slug, description, publication_status: "draft",
-  });
-  if (error) redirect("/admin/products?error=product-save");
+  const { data: product, error } = await supabase.from("store_products")
+    .insert({ name, slug, description, publication_status: "draft" })
+    .select("id")
+    .single();
+  if (error || !product) redirect("/admin/products?error=product-save");
+
+  if (hasPrimaryImage) {
+    const extension = primaryImage.type === "image/jpeg" ? "jpg" : primaryImage.type.split("/")[1];
+    const storagePath = product.id + "/" + randomUUID() + "." + extension;
+    const upload = await supabase.storage.from("product-media").upload(storagePath, primaryImage, {
+      contentType: primaryImage.type, upsert: false, cacheControl: "31536000",
+    });
+    if (upload.error) {
+      revalidatePath("/admin/products");
+      redirect("/admin/products?saved=product&error=media-upload");
+    }
+
+    const { error: mediaError } = await supabase.from("product_media").insert({
+      product_id: product.id,
+      storage_path: storagePath,
+      alt_text: primaryImageAltText,
+      media_kind: "front",
+    });
+    if (mediaError) {
+      await supabase.storage.from("product-media").remove([storagePath]);
+      revalidatePath("/admin/products");
+      redirect("/admin/products?saved=product&error=media-save");
+    }
+  }
+
   revalidatePath("/admin/products");
   revalidatePath("/shop");
   redirect("/admin/products?saved=product");
