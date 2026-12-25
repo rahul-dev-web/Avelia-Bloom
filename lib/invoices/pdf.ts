@@ -127,13 +127,14 @@ export function renderPaymentReceipt(input: InvoicePdfInput): Buffer {
   }
 
   const lines: PdfLine[] = [
-    { value: "AVELIA BLOOM", size: 19, bold: true },
+    { value: text(seller.trade_name, "AVELIA BLOOM"), size: 19, bold: true },
     { value: "PAYMENT RECEIPT - NOT A GST TAX INVOICE", size: 10, bold: true },
     { value: `Receipt number: ${input.invoice_number}`, size: 10 },
     { value: `Issued: ${new Date(input.issued_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`, size: 9 },
     { value: "" },
     { value: "SELLER", size: 10, bold: true },
-    ...wrap(text(seller.legal_name)).map((value) => ({ value })),
+    ...wrap("Legal name: " + text(seller.legal_name)).map((value) => ({ value })),
+    ...(text(seller.trade_name) ? wrap("Trade name: " + text(seller.trade_name)).map((value) => ({ value })) : []),
     ...wrap(text(seller.address)).map((value) => ({ value })),
   ];
   const sellerContacts = [text(seller.email), text(seller.phone)].filter(Boolean).join(" | ");
