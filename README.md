@@ -173,3 +173,14 @@ The project now contains a configurable GST Tax Invoice / Bill of Supply foundat
 **Activation gates:** client/CA must confirm Regular vs Composition scheme, GSTIN/state, product HSN/rates/cess, shipping tax treatment, reverse-charge and e-invoice/IRN status, authorised signature method, and invoice timing. RCM and IRN-required checkout are blocked until their workflows are implemented. Credit/debit notes, GST returns and special bill-to/ship-to place-of-supply cases are not implemented.
 
 Implementation notes: [Phase 13 — GST Tax Invoicing](docs/phase13-gst-tax-invoicing.md). This is a technical foundation, not a CA-approved production tax-invoice release.
+
+
+### GST seller certificate profile prefilled (25 December 2026)
+
+The supplied GST REG-06 certificate details have been added to the live seller invoice settings: legal name **ALIYA BISHT**, trade name **AVELIA BLOOM**, Regular registration, Uttarakhand State Code `05`, and the Rishikesh principal place of business.
+
+**GSTIN is not yet saved or verified.** The photo's visually read GSTIN fails the Mod-36 checksum, the QR could not be decoded from the compressed photo, and the signature panel shows "Signature Not Verified". Obtain the exact GSTIN from the original certificate PDF or the official [GST Portal Search Taxpayer](https://services.gst.gov.in/services/quicklinks/searchtxp) and check Active status before marking it verified.
+
+Live `invoice_settings` remains `payment_receipt`; seller GSTIN is NULL, portal verification false, shipping tax pending, reverse charge and e-invoice status unconfirmed, and automatic issue is off. Do not enable GST Tax Invoice until the exact GSTIN and CA classifications/compliance inputs are confirmed.
+
+Further detail: [Phase 13 GST Tax Invoicing](docs/phase13-gst-tax-invoicing.md).
