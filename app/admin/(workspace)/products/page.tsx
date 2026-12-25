@@ -113,7 +113,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                     <label className={styles.field}>Catalogue price treatment<select name="priceTaxMode" defaultValue="inclusive"><option value="inclusive">Price includes tax</option><option value="exclusive">Tax added at checkout</option></select></label>
                     <label className={styles.field}>Unit of quantity (UQC)<input name="uqcCode" maxLength={5} pattern="[A-Za-z]{2,5}" defaultValue="NOS" /></label>
                     <label className={styles.field}>Inventory mode<select name="inventoryMode" defaultValue="tracked"><option value="tracked">Tracked</option><option value="made_to_order">Made to order</option><option value="untracked">Untracked</option></select></label>
-                    <p className={styles.muted}>Enter prices in rupees (for example, ₹499.00). HSN and GST rate must come from the client's CA; blank tax classification prevents a GST Tax Invoice. The database stores exact paise. Initial stock starts at zero.</p>
+                    <p className={styles.muted}>Enter prices in rupees (for example, ₹499.00). HSN and GST rate must come from the client&apos;s CA; blank tax classification prevents a GST Tax Invoice. The database stores exact paise. Initial stock starts at zero.</p>
                     <button className={styles.button} type="submit">Create variant</button>
                   </form>
                 </details>
