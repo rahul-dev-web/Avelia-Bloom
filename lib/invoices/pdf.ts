@@ -188,3 +188,148 @@ export function renderPaymentReceipt(input: InvoicePdfInput): Buffer {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   return Buffer.from(pdf, "ascii");
 }
+
+
+export type GstDocumentType = "tax_invoice" | "bill_of_supply";
+
+export function renderGstDocument(input: InvoicePdfInput, documentType: GstDocumentType): Buffer {
+  const seller = record(input.seller_snapshot);
+  const buyer = record(input.buyer_snapshot);
+  const totals = record(input.totals_snapshot);
+  const items = Array.isArray(input.items_snapshot) ? input.items_snapshot : [];
+  const isTaxInvoice = documentType === "tax_invoice";
+
+  if (!input.invoice_number || !text(seller.legal_name) || !text(seller.address) ||
+      !text(seller.gstin) || !text(seller.state_code) || !text(buyer.place_of_supply_state_code) || !items.length) {
+    throw new Error("INVOICE_SNAPSHOT_INCOMPLETE");
+  }
+  if (isTaxInvoice && seller.registration_type !== "regular") {
+    throw new Error("INVOICE_SNAPSHOT_INCOMPLETE");
+  }
+  if (!isTaxInvoice && seller.registration_type !== "composition") {
+    throw new Error("INVOICE_SNAPSHOT_INCOMPLETE");
+  }
+
+  const issued = new Date(input.issued_at);
+  const lines: PdfLine[] = [
+    { value: "AVELIA BLOOM", size: 19, bold: true },
+    { value: isTaxInvoice ? "TAX INVOICE" : "BILL OF SUPPLY", size: 14, bold: true },
+    { value: `Document number: ${input.invoice_number}`, size: 10, bold: true },
+    { value: `Invoice date: ${issued.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`, size: 9 },
+    { value: " " },
+    { value: "SUPPLIER DETAILS", size: 10, bold: true },
+    ...wrap(text(seller.legal_name)).map((value) => ({ value })),
+    ...wrap(text(seller.address)).map((value) => ({ value })),
+    { value: `GSTIN: ${text(seller.gstin)}` },
+    { value: `State Code: ${text(seller.state_code)}` },
+  ];
+  const sellerContacts = [text(seller.email), text(seller.phone)].filter(Boolean).join(" | ");
+  if (sellerContacts) lines.push(...wrap(sellerContacts).map((value) => ({ value })));
+
+  lines.push({ value: " " }, { value: "BILL TO / RECIPIENT", size: 10, bold: true });
+  if (text(buyer.name)) lines.push(...wrap(text(buyer.name)).map((value) => ({ value })));
+  const buyerAddress = addressLines(buyer.address);
+  lines.push(...buyerAddress.map((value) => ({ value })));
+  if (text(buyer.gstin)) lines.push({ value: `Recipient GSTIN: ${text(buyer.gstin)}` });
+  else lines.push({ value: "Recipient: Unregistered / B2C" });
+  if (text(buyer.phone)) lines.push({ value: `Phone: ${text(buyer.phone)}` });
+  if (text(buyer.email)) lines.push({ value: `Email: ${text(buyer.email)}` });
+
+  lines.push({ value: " " }, { value: "SHIP TO", size: 10, bold: true });
+  lines.push(...addressLines(buyer.shipping_address).map((value) => ({ value })));
+  if (text(buyer.pincode)) lines.push({ value: `PIN: ${text(buyer.pincode)}` });
+  lines.push({ value: `Place of Supply - State Code: ${text(buyer.place_of_supply_state_code)}` });
+  if (isTaxInvoice) lines.push({ value: `Reverse charge: ${seller.reverse_charge_applicable === true ? "Yes" : "No"}` });
+
+  lines.push({ value: " " }, { value: "DESCRIPTION OF GOODS", size: 10, bold: true });
+  items.forEach((item, index) => {
+    const row = record(item as Json);
+    const name = [text(row.product_name, "Goods"), text(row.variant_label)].filter(Boolean).join(" - ");
+    const descriptors = [text(row.colour), text(row.design), text(row.sku) ? `SKU ${text(row.sku)}` : ""].filter(Boolean).join(" / ");
+    const qty = number(row.quantity);
+    lines.push(...wrap(`${index + 1}. ${name}`).map((value) => ({ value, bold: true })));
+    if (descriptors) lines.push(...wrap(descriptors).map((value) => ({ value, size: 8 })));
+    lines.push({ value: `HSN: ${text(row.hsn_code)} | Qty: ${qty} ${text(row.uqc_code, "NOS")} | Unit value: ${money(number(row.unit_price_paise))}`, size: 8 });
+    lines.push({ value: `Taxable value: ${money(number(row.taxable_value_paise ?? row.line_total_paise))}` });
+    if (isTaxInvoice) {
+      lines.push({ value: `GST rate: ${number(row.gst_rate).toFixed(2)}% | Cess rate: ${number(row.cess_rate).toFixed(2)}%`, size: 8 });
+      if (number(row.cgst_paise) > 0) lines.push({ value: `CGST: ${money(number(row.cgst_paise))}` });
+      if (number(row.sgst_paise) > 0) lines.push({ value: `SGST: ${money(number(row.sgst_paise))}` });
+      if (number(row.igst_paise) > 0) lines.push({ value: `IGST: ${money(number(row.igst_paise))}` });
+      if (number(row.cess_paise) > 0) lines.push({ value: `Cess: ${money(number(row.cess_paise))}` });
+    }
+    lines.push({ value: " " });
+  });
+
+  const shippingValue = number(totals.shipping_paise);
+  if (shippingValue > 0) {
+    lines.push({ value: "SHIPPING / FREIGHT", size: 10, bold: true });
+    if (number(totals.shipping_taxable_value_paise) > 0) {
+      lines.push({ value: `HSN/SAC: ${text(seller.shipping_hsn_code)} | Taxable value: ${money(number(totals.shipping_taxable_value_paise))}` });
+      if (number(totals.shipping_cgst_paise) > 0) lines.push({ value: `Shipping CGST: ${money(number(totals.shipping_cgst_paise))}` });
+      if (number(totals.shipping_sgst_paise) > 0) lines.push({ value: `Shipping SGST: ${money(number(totals.shipping_sgst_paise))}` });
+      if (number(totals.shipping_igst_paise) > 0) lines.push({ value: `Shipping IGST: ${money(number(totals.shipping_igst_paise))}` });
+      if (number(totals.shipping_cess_paise) > 0) lines.push({ value: `Shipping cess: ${money(number(totals.shipping_cess_paise))}` });
+    } else {
+      lines.push({ value: `Shipping charge (tax treatment as configured): ${money(shippingValue)}` });
+    }
+  }
+
+  lines.push({ value: " " }, { value: "TAX SUMMARY", size: 10, bold: true });
+  lines.push({ value: `Taxable value: ${money(number(totals.taxable_value_paise))}` });
+  lines.push({ value: `CGST: ${money(number(totals.cgst_paise))}` });
+  lines.push({ value: `SGST: ${money(number(totals.sgst_paise))}` });
+  lines.push({ value: `IGST: ${money(number(totals.igst_paise))}` });
+  if (number(totals.cess_paise) > 0) lines.push({ value: `Cess: ${money(number(totals.cess_paise))}` });
+  lines.push({ value: `Total tax: ${money(number(totals.tax_total_paise))}` });
+  lines.push({ value: `Shipping: ${money(number(totals.shipping_paise))}` });
+  lines.push({ value: `INVOICE TOTAL: ${money(number(totals.total_paise))}`, size: 13, bold: true });
+  lines.push({ value: " " });
+  if (isTaxInvoice) {
+    lines.push({ value: "For Avelia Bloom", bold: true });
+    lines.push({ value: "Authorised Signatory: ______________________________" });
+    lines.push({ value: "This is a GST tax invoice issued by the registered supplier.", size: 8 });
+  } else {
+    lines.push({ value: "Composition taxable person - not eligible to collect tax on supplies.", size: 9, bold: true });
+    lines.push({ value: "This Bill of Supply is issued under the Composition Scheme.", size: 8 });
+    lines.push({ value: "For Avelia Bloom - Authorised Signatory: ______________________________", size: 8 });
+  }
+
+  const pages: PdfLine[][] = [];
+  for (let offset = 0; offset < lines.length; offset += 42) pages.push(lines.slice(offset, offset + 42));
+  const objects: string[] = [];
+  const addObject = (value: string) => { objects.push(value); return objects.length; };
+  const catalogId = addObject("");
+  const pagesId = addObject("");
+  const regularFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const boldFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const pageIds: number[] = [];
+  for (const pageLines of pages) {
+    let y = 786;
+    const commands: string[] = [];
+    pageLines.forEach((line) => {
+      const size = line.size ?? 9;
+      const font = line.bold ? "F2" : "F1";
+      const value = line.value || " ";
+      commands.push(`BT /${font} ${size} Tf 1 0 0 1 48 ${y} Tm <${pdfHex(value)}> Tj ET`);
+      y -= line.value ? (size >= 18 ? 28 : 15) : 7;
+    });
+    const stream = commands.join("\n");
+    const contentId = addObject(`<< /Length ${Buffer.byteLength(stream, "ascii")} >>\nstream\n${stream}\nendstream`);
+    const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${regularFontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  }
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, "ascii"));
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xrefOffset = Buffer.byteLength(pdf, "ascii");
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, "0")} 00000 n \n`; });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf, "ascii");
+}
