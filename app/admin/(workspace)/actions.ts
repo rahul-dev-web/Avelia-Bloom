@@ -410,6 +410,12 @@ export async function saveInvoiceSettings(formData: FormData) {
   const shippingHsnCode = field(formData, "shippingHsnCode");
   const shippingGstRateText = field(formData, "shippingGstRate");
   const shippingGstRate = optionalPercent(shippingGstRateText);
+  const shippingCessRateText = field(formData, "shippingCessRate");
+  const shippingCessRate = optionalPercent(shippingCessRateText) ?? 0;
+  const shippingPriceTaxMode = field(formData, "shippingPriceTaxMode") || "exclusive";
+  const reverseChargeText = field(formData, "reverseChargeApplicable");
+  const reverseChargeApplicable = reverseChargeText === "yes" ? true : reverseChargeText === "no" ? false : null;
+  const eInvoiceStatus = field(formData, "eInvoiceStatus") || "unconfirmed";
   const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
   if (legalName.length < 2 || legalName.length > 160 || address.length < 5 || address.length > 500 ||
@@ -423,10 +429,14 @@ export async function saveInvoiceSettings(formData: FormData) {
       !/^[A-Z0-9]{2,3}$/.test(gstInvoicePrefix) ||
       !["pending_review", "not_applicable", "taxable"].includes(shippingTaxTreatment) ||
       (shippingHsnCode && !/^[0-9]{4}([0-9]{2})?([0-9]{2})?$/.test(shippingHsnCode)) ||
-      shippingGstRate === undefined) redirect("/admin/invoices?error=settings-input");
+      shippingGstRate === undefined || shippingCessRateText && optionalPercent(shippingCessRateText) === undefined ||
+      !["inclusive", "exclusive"].includes(shippingPriceTaxMode) ||
+      !["unconfirmed", "not_applicable", "required"].includes(eInvoiceStatus)) redirect("/admin/invoices?error=settings-input");
 
   if (documentType === "tax_invoice" && (registrationType !== "regular" || !sellerGstin || !sellerStateCode ||
       sellerGstin.slice(0,2) !== sellerStateCode || shippingTaxTreatment === "pending_review" ||
+      reverseChargeApplicable === null || eInvoiceStatus === "unconfirmed" ||
+      eInvoiceStatus === "required" ||
       (shippingTaxTreatment === "taxable" && (!shippingHsnCode || shippingGstRate === null)))) {
     redirect("/admin/invoices?error=gst-configuration-incomplete");
   }
@@ -442,6 +452,8 @@ export async function saveInvoiceSettings(formData: FormData) {
     seller_gstin: sellerGstin || null, seller_state_code: sellerStateCode || null,
     gst_invoice_prefix: gstInvoicePrefix, shipping_tax_treatment: shippingTaxTreatment,
     shipping_hsn_code: shippingHsnCode || null, shipping_gst_rate: shippingGstRate,
+    shipping_cess_rate: shippingCessRate, shipping_price_tax_mode: shippingPriceTaxMode,
+    reverse_charge_applicable: reverseChargeApplicable, e_invoice_status: eInvoiceStatus,
     updated_by: user.id, updated_at: new Date().toISOString(),
   });
   if (error) redirect("/admin/invoices?error=settings-save");
