@@ -159,3 +159,6 @@ Do not treat a successful workers.dev deployment or passing CI as proof that pay
 - CI and Cloudflare compatibility passed on source commit [0175457](https://github.com/rahul-dev-web/Avelia-Bloom/commit/01754578d0e0b8e99251bd5d9a8d23b490cc32e0): [CI](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996564) · [Cloudflare compatibility](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996607).
 - Full notes: [Phase 12 — Admin usability, session persistence and product media](docs/phase12-admin-usability-session-and-product-media.md).
 - The new code is committed to main; confirm that the client-owned Cloudflare Worker has deployed commit `0175457` or later before testing. The connected developer Cloudflare account is not the client's deployment account.
+
+- Variant prices in Owner Products are entered as INR rupees (e.g. `499.00`); server actions convert to integer paise for database storage. The primary product photo can be uploaded during draft creation; additional gallery images and variant-specific associations are available on each product record.
+- Admin callback now persists Supabase SSR session cookies on its redirect and explains the PKCE same-browser requirement. Confirm client Cloudflare deployment includes commit `914771d` or later before testing the changes.
