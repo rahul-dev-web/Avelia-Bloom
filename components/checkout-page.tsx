@@ -138,6 +138,7 @@ export function CheckoutPage() {
         line2: String(formData.get("billingAddressLine2") ?? ""),
         city: String(formData.get("billingCity") ?? ""),
         state: INDIAN_STATES.find((item) => item.code === String(formData.get("billingStateCode") ?? ""))?.name ?? "",
+        stateCode: String(formData.get("billingStateCode") ?? ""),
         pincode: String(formData.get("billingPincode") ?? ""),
       },
       customerNote: String(formData.get("deliveryNotes") ?? ""),
