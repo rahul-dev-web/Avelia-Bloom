@@ -1,6 +1,6 @@
-export function HeaderSearchForm({ inputId }: { inputId: string }) {
+export function HeaderSearchForm({ inputId, className = "" }: { inputId: string; className?: string }) {
   return (
-    <form className="header-search" action="/shop" role="search" aria-label="Search Avelia Bloom">
+    <form className={["header-search", className].filter(Boolean).join(" ")} action="/shop" role="search" aria-label="Search Avelia Bloom">
       <label className="sr-only" htmlFor={inputId}>Search products</label>
       <input
         id={inputId}

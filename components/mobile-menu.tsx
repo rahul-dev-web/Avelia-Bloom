@@ -51,7 +51,7 @@ export function MobileMenu({
         <span className="menu-mark" aria-hidden="true">+</span>
       </summary>
       <nav className="mobile-menu-panel" id="mobile-navigation-panel" aria-label="Mobile navigation">
-        <HeaderSearchForm inputId="mobile-site-search" />
+        <HeaderSearchForm inputId="mobile-site-search" className="header-search-mobile" />
         <Link href="/shop" onClick={closeMenu}>Shop all</Link>
         <span className="mobile-nav-label">Collections</span>
         {collections.map((collection) => (
