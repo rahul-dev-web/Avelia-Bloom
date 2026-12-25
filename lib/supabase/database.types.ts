@@ -361,9 +361,11 @@ export type Database = {
           created_at: string
           document_type: string
           e_invoice_required: boolean
+          e_invoice_status: string
           gst_invoice_prefix: string
           gst_registration_type: string
           invoice_prefix: string
+          reverse_charge_applicable: boolean | null
           seller_address: string
           seller_email: string | null
           seller_gstin: string | null
@@ -385,9 +387,11 @@ export type Database = {
           created_at?: string
           document_type?: string
           e_invoice_required?: boolean
+          e_invoice_status?: string
           gst_invoice_prefix?: string
           gst_registration_type?: string
           invoice_prefix?: string
+          reverse_charge_applicable?: boolean | null
           seller_address?: string
           seller_email?: string | null
           seller_gstin?: string | null
@@ -408,9 +412,11 @@ export type Database = {
           created_at?: string
           document_type?: string
           e_invoice_required?: boolean
+          e_invoice_status?: string
           gst_invoice_prefix?: string
           gst_registration_type?: string
           invoice_prefix?: string
+          reverse_charge_applicable?: boolean | null
           seller_address?: string
           seller_email?: string | null
           seller_gstin?: string | null
@@ -716,6 +722,7 @@ export type Database = {
           public_tracking_token_issued_at: string | null
           public_tracking_token_revoked_at: string | null
           public_tracking_token_version: number
+          seller_tax_snapshot: NonNullable<Json>
           sgst_paise: number
           shipping_address: NonNullable<Json>
           shipping_cess_paise: number
@@ -757,6 +764,7 @@ export type Database = {
           public_tracking_token_issued_at?: string | null
           public_tracking_token_revoked_at?: string | null
           public_tracking_token_version?: number
+          seller_tax_snapshot?: NonNullable<Json>
           sgst_paise?: number
           shipping_address: NonNullable<Json>
           shipping_cess_paise?: number
@@ -797,6 +805,7 @@ export type Database = {
           public_tracking_token_issued_at?: string | null
           public_tracking_token_revoked_at?: string | null
           public_tracking_token_version?: number
+          seller_tax_snapshot?: NonNullable<Json>
           sgst_paise?: number
           shipping_address?: NonNullable<Json>
           shipping_cess_paise?: number
