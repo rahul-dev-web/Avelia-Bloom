@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type CashfreeCheckoutResult = {
@@ -18,6 +19,7 @@ declare global {
 }
 
 export function CashfreePayButton({ trackingToken }: { trackingToken: string }) {
+  const router = useRouter();
   const [sdkReady, setSdkReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -60,7 +62,7 @@ export function CashfreePayButton({ trackingToken }: { trackingToken: string }) 
         if (verify.ok) {
           const state = await verify.json() as { paymentStatus?: string; reviewRequired?: boolean };
           if (state.paymentStatus === "verified" || state.reviewRequired) {
-            window.location.assign("/order/" + encodeURIComponent(trackingToken) + "?cashfree_return=1");
+            router.push("/order/" + encodeURIComponent(trackingToken) + "?cashfree_return=1");
             return;
           }
         }

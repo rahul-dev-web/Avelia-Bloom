@@ -46,9 +46,11 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
   }, [token]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("cashfree_return") === "1") {
+    if (new URLSearchParams(window.location.search).get("cashfree_return") !== "1") return;
+    const timer = window.setTimeout(() => {
       void checkPaymentStatus();
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [checkPaymentStatus]);
 
   return (
