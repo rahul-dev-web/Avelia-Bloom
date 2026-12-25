@@ -157,3 +157,45 @@ Relevant official references:
 ## Release decision
 
 The technical GST foundation and guarded server-side calculation/document pipeline are in place. **This is not yet a live, CA-approved or fully compliant GST invoice service.** Do not issue a GST Tax Invoice or Bill of Supply to customers until the client/CA inputs, authorised signing method, e-invoice/RCM decisions and end-to-end acceptance are complete.
+
+
+## Certificate supplied on 25 December 2026 — seller profile prefilled (GSTIN not verified)
+
+The user supplied a photo of an amended Form GST REG-06 certificate. The following visible details were read from the image and entered into the live `invoice_settings` row:
+
+| Field | Certificate value | Application state |
+|---|---|---|
+| Legal name | ALIYA BISHT | Saved |
+| Trade name | AVELIA BLOOM | Saved |
+| Constitution | Proprietorship | Recorded from certificate |
+| Registration type | Regular | Saved |
+| State | Uttarakhand | Saved as GST State Code `05` |
+| Principal place | GALI NO 07, MEERA NAGAR, VIRBHADRA, RISHIKESH, DISTRICT DEHRADUN, UTTARAKHAND - 249202 | Saved |
+| Effective date shown | 10 November 2026 | Read from certificate |
+| Certificate issue date | 22 November 2026 | Read from certificate |
+
+**GSTIN was deliberately not entered.** The number visually appears to read `05LJPPB0312C1ZV`, but the last-character Mod-36 checksum for the other 14 characters calculates to `S`, not `V`. The photo may contain a visually misread character; this is not proof that the printed registration number itself is wrong. The QR in the supplied compressed photo could not be decoded. The signature panel in the image visibly says "Signature Not Verified". No claim is made that the certificate or GSTIN was independently authenticated.
+
+The GST Portal's official **Search Taxpayer** page can confirm GSTIN, legal name, trade name, effective date, registration status, taxpayer type, principal place and other registered details without login: [Official GST Portal Search Taxpayer](https://services.gst.gov.in/services/quicklinks/searchtxp). Confirm the correct GSTIN by copying it from the original downloaded certificate or GST Portal, then verify it is Active and that all seller details match.
+
+### Live database state after certificate prefill
+
+- `document_type = payment_receipt` (GST Tax Invoice is not active).
+- `gst_registration_type = regular`.
+- `seller_legal_name = ALIYA BISHT`.
+- `seller_trade_name = AVELIA BLOOM`.
+- `seller_state_code = 05`.
+- `seller_gstin = NULL` pending exact-number confirmation.
+- `seller_gstin_portal_verified = false`.
+- `shipping_tax_treatment = pending_review`.
+- `reverse_charge_applicable = NULL`.
+- `e_invoice_status = unconfirmed`.
+- `auto_issue_enabled = false`.
+
+### Additional safeguards and migrations
+
+Two further migrations are applied and mirrored in GitHub:
+- `20261225122605_phase13_gstin_verification_and_trade_name`: adds the registered trade name, portal verification flag, server/database Mod-36 checksum validation, and blocks GST document issue unless portal verification is attested. Seller snapshot/PDF now preserve and show the registered trade name separately from the proprietor's legal name.
+- `20261225122815_phase13_allow_authenticated_gstin_checksum_check`: permits authenticated Admin settings updates and service-role operations to execute the deterministic checksum validator; anonymous callers remain denied.
+
+The GSTIN read from the photo was tested against the database checksum helper and failed; two known reference GSTIN examples passed. No checksum-candidate value has been entered into the seller profile. Do not replace the certificate's final character with the calculated value unless the original GST Portal/certificate confirms it.
