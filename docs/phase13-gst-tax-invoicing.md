@@ -199,3 +199,19 @@ Two further migrations are applied and mirrored in GitHub:
 - `20261225122815_phase13_allow_authenticated_gstin_checksum_check`: permits authenticated Admin settings updates and service-role operations to execute the deterministic checksum validator; anonymous callers remain denied.
 
 The GSTIN read from the photo was tested against the database checksum helper and failed; two known reference GSTIN examples passed. No checksum-candidate value has been entered into the seller profile. Do not replace the certificate's final character with the calculated value unless the original GST Portal/certificate confirms it.
+
+
+## GSTIN correction supplied by owner — 25 December 2026
+
+The user clarified the exact GST registration number as `05IJPPB0312C1ZV` (the second character after state code is letter **I**, not **L**). This corrected value passes the live database Mod-36 GSTIN checksum validator.
+
+The exact GSTIN was saved to `public.invoice_settings.seller_gstin`. Current state:
+- `seller_gstin = 05IJPPB0312C1ZV`
+- `private.is_valid_gstin(seller_gstin) = true`
+- `seller_gstin_portal_verified = false` (not independently verified against official GST taxpayer search)
+- `document_type = payment_receipt` (GST invoicing remains inactive)
+- `gst_registration_type = regular`, `seller_state_code = 05`
+- Shipping tax still pending CA review; reverse-charge and e-invoice applicability remain unconfirmed.
+- No product variant has HSN/rate configured; no GST Tax Invoice or Bill of Supply has been issued.
+
+The prior certificate photo reading ending in L was a transcription/visual-reading error. Do not use that earlier reading. Official taxpayer search must still confirm Active status and the legal/trade names / principal place before setting the portal-verification flag.
