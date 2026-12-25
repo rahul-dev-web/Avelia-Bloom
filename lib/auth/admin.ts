@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "../supabase/server";
+import { isStoreAdminRole } from "./admin-role.mjs";
 
 export async function getStoreAdmin() {
   try {
@@ -14,7 +15,7 @@ export async function getStoreAdmin() {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
+    if (membershipError || !membership || isStoreAdminRole(membership.role)) {
       return null;
     }
 

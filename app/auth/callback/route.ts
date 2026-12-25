@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "../../../lib/supabase/database.types";
+import { getSafeAdminNextPath, isStoreAdminRole } from "../../../lib/auth/admin-role.mjs";
 
 const allowedOtpTypes: EmailOtpType[] = ["invite", "email", "magiclink"];
 
@@ -10,8 +11,7 @@ export async function GET(request: NextRequest) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
-  const requestedNext = url.searchParams.get("next") ?? "/admin";
-  const next = requestedNext.startsWith("/admin") ? requestedNext : "/admin";
+  const next = getSafeAdminNextPath(url.searchParams.get("next"));
 
   if (!code && (!tokenHash || !type || !allowedOtpTypes.includes(type))) {
     return NextResponse.redirect(new URL("/admin/login?error=invalid-link", request.url));
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
+  if (membershipError || !membership || !isStoreAdminRole(membership.role)) {
     await supabase.auth.signOut();
     return redirectTo("/admin/login?access=not-authorized");
   }

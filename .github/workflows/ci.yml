@@ -29,5 +29,8 @@ jobs:
       - name: Test Cloudflare Workers
         run: npm run test:cloudflare-workers
 
+      - name: Test application security guardrails
+        run: npm run test:security
+
       - name: Run project verification
         run: npm run verify
