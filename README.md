@@ -184,3 +184,6 @@ The supplied GST REG-06 certificate details have been added to the live seller i
 Live `invoice_settings` remains `payment_receipt`; seller GSTIN is NULL, portal verification false, shipping tax pending, reverse charge and e-invoice status unconfirmed, and automatic issue is off. Do not enable GST Tax Invoice until the exact GSTIN and CA classifications/compliance inputs are confirmed.
 
 Further detail: [Phase 13 GST Tax Invoicing](docs/phase13-gst-tax-invoicing.md).
+
+
+GSTIN subsequently clarified by the owner as `05IJPPB0312C1ZV`; the value passes the database checksum and is saved. **GST Portal verification remains pending** (`seller_gstin_portal_verified=false`), so Payment Receipt remains the active document mode.
