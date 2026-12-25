@@ -304,6 +304,9 @@ export async function reviewPayment(formData: FormData) {
   const { data, error } = await supabase.rpc("admin_review_payment", {
     p_payment_id: paymentId, p_approved: decision === "approve", p_reason: reason,
   });
+  if (error?.message.includes("PAYMENT_STOCK_UNAVAILABLE")) {
+    redirect("/admin/orders?error=payment-stock-unavailable");
+  }
   if (error) redirect("/admin/orders?error=payment-review");
   if (decision === "approve" && data && typeof data === "object" && !Array.isArray(data)) {
     const orderId = (data as Record<string, unknown>).order_id;
