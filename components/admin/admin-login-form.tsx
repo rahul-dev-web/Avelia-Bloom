@@ -26,7 +26,7 @@ export function AdminLoginForm() {
         },
       });
       if (error) throw error;
-      setStatus("If this email is a provisioned Avelia owner account, a secure sign-in link has been sent.");
+      setStatus("If this email is a provisioned Avelia owner account, a secure sign-in link has been sent. Open the link in this same browser and device. On Android Gmail, use the message menu → Open in Chrome before completing sign-in.");
     } catch (error: unknown) {
       const authError = error as { message?: unknown; status?: unknown; code?: unknown };
       const message =
@@ -77,6 +77,12 @@ export function AdminLoginForm() {
       {access === "required" ? (
         <p className={styles.notice} role="status">Sign in with the provisioned owner/admin email to continue.</p>
       ) : null}
+      {error === "browser-mismatch" ? (
+        <p className={styles.notice} role="alert">This sign-in link was opened in a different browser or browser profile. Request a new link, then open it in the same Chrome profile where you requested it. On Android Gmail, use the message menu to open the link in Chrome before completing sign-in.</p>
+      ) : null}
+      {error === "configuration" ? (
+        <p className={styles.notice} role="alert">Admin sign-in is temporarily unavailable because the Supabase browser/server configuration is missing.</p>
+      ) : null}
       {error === "link-expired" ? (
         <p className={styles.notice} role="alert">This email link has expired or was already used. Request a fresh sign-in link.</p>
       ) : error === "invalid-link" ? (
@@ -85,6 +91,7 @@ export function AdminLoginForm() {
         <p className={styles.notice} role="alert">The sign-in link could not be verified ({error}). Request a fresh link.</p>
       ) : null}
 
+      <p className={styles.formStatus}>For a persistent admin session, request the link and complete it in the same browser and browser profile. If Gmail opens an in-app preview, choose Open in Chrome before tapping the sign-in link. Do not use Incognito or a different browser.</p>
       <form className={styles.loginForm} onSubmit={submit}>
         <label className={styles.field}>
           Owner email
