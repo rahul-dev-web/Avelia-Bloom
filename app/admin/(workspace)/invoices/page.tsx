@@ -9,16 +9,16 @@ type Search = { error?: string; saved?: string };
 const errorCopy: Record<string,string> = {
   "settings-input":"Check seller identity, receipt prefix, GSTIN, State Code and tax configuration fields.",
   "gst-configuration-incomplete":"GST document mode needs verified registration details, seller state, product HSN/rates and CA-approved shipping treatment.",
-  "settings-save":"Receipt settings could not be saved.",
-  "invoice_configuration_incomplete":"Save the seller's legal name, address and receipt prefix before issuing a receipt.",
+  "settings-save":"Invoice and tax document settings could not be saved.",
+  "invoice_configuration_incomplete":"Save the seller's legal name, address and document prefix before issuing a document.",
   "payment_not_verified":"The order does not have a verified payment. No receipt was created.",
   "order_not_found":"The selected order was not found.",
-  issue:"The receipt could not be queued. Check the order state and receipt settings.",
+  issue:"The document could not be queued. Check the payment state and invoice settings.",
   "invoice-not-found":"Invoice record not found."
 };
 const savedCopy: Record<string,string> = {
-  settings:"Receipt settings saved.", issued:"Payment receipt generated and stored.",
-  queued:"Receipt record exists, but PDF generation is pending. Use Retry after resolving the issue.",
+  settings:"Invoice and tax document settings saved.", issued:"Document PDF generated and stored.",
+  queued:"Document record exists, but PDF generation is pending. Use Retry after resolving the issue.",
   "retry-failed":"PDF generation failed again. The error is recorded; review seller details and retry.",
   "already-issued":"This order already has an issued receipt. Duplicate issue was prevented."
 };
@@ -68,10 +68,6 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
           <label className={styles.field}>Shipping price treatment<select name="shippingPriceTaxMode" defaultValue={settings?.shipping_price_tax_mode??"exclusive"}><option value="exclusive">GST added to shipping</option><option value="inclusive">Shipping amount includes GST</option></select></label>
           <label className={styles.field}>Reverse charge applicable?<select name="reverseChargeApplicable" defaultValue={settings?.reverse_charge_applicable===true?"yes":settings?.reverse_charge_applicable===false?"no":""}><option value="">Unconfirmed — ask CA</option><option value="no">No</option><option value="yes">Yes</option></select></label>
           <label className={styles.field}>E-invoice / IRN applicability<select name="eInvoiceStatus" defaultValue={settings?.e_invoice_status??"unconfirmed"}><option value="unconfirmed">Unconfirmed — ask CA</option><option value="not_applicable">Not applicable (CA confirmed)</option><option value="required">Required — IRP integration needed</option></select></label>
-          <label className={styles.field}>Shipping cess rate (%)<input name="shippingCessRate" type="number" min="0" max="100" step="0.01" defaultValue={settings?.shipping_cess_rate??0}/></label>
-          <label className={styles.field}>Shipping price treatment<select name="shippingPriceTaxMode" defaultValue={settings?.shipping_price_tax_mode??"exclusive"}><option value="exclusive">GST added to shipping</option><option value="inclusive">Shipping price already includes tax</option></select></label>
-          <label className={styles.field}>Reverse charge applicable?<select name="reverseChargeApplicable" defaultValue={settings?.reverse_charge_applicable===true?"yes":settings?.reverse_charge_applicable===false?"no":""}><option value="">Unconfirmed — ask CA</option><option value="no">No</option><option value="yes">Yes</option></select></label>
-          <label className={styles.field}>E-invoice / IRN applicability<select name="eInvoiceStatus" defaultValue={settings?.e_invoice_status??"unconfirmed"}><option value="unconfirmed">Unconfirmed — ask CA</option><option value="not_applicable">Not applicable (CA confirmed)</option><option value="required">Required — IRP integration needed</option></select></label>
           <p className={styles.muted+ " "+styles.wide}>Do not guess HSN/SAC or GST rates. These must match the GST registration and CA-approved classification. If e-invoice/IRN is applicable, this app must not issue the final tax invoice until IRP integration is connected and the IRN/QR payload is stored.</p>
           <label className={styles.field+" "+styles.wide}><span><input type="checkbox" name="autoIssueEnabled" defaultChecked={settings?.auto_issue_enabled??false}/> Enable automatic document issuance after payment verification</span></label>
           <button className={styles.button} type="submit">Save invoice and GST settings</button>
@@ -91,7 +87,7 @@ export default async function InvoicesPage({searchParams}:{searchParams:Promise<
           </tr>;})}</tbody></table></div>}
       </section>
       <section className={styles.panel}><h3>Verified paid orders without a document</h3>
-        {!unbilled.length?<p className={styles.empty}>No verified paid orders are waiting for a receipt.</p>:
+        {!unbilled.length?<p className={styles.empty}>No verified paid orders are waiting for a document.</p>:
         <div className={styles.list}>{unbilled.map(order=><article className={styles.subcard} key={order.id}>
           <div className={styles.row}><strong>{order.order_number}</strong><span className={styles.tag}>Payment verified</span></div>
           <p>{order.customer_name} · INR {(order.total_paise/100).toFixed(2)}</p>
