@@ -64,6 +64,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
         <section className={styles.card}>
           <div className={styles.statusRow}><span>Order status</span><strong>{orderStatus.replaceAll("_", " ")}</strong></div>
           <div className={styles.statusRow}><span>Payment status</span><strong>{paymentStatus.replaceAll("_", " ")}</strong></div>
+          <div className={styles.statusRow}><span>{paymentStatus === "pending" ? "Amount to pay" : "Order total"}</span><strong>{order.currency} {(order.total_paise / 100).toFixed(2)}</strong></div>
 
           {paymentStatus === "pending" && !reviewRequired ? (
             <div className={styles.form}>

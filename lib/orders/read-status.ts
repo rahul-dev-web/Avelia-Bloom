@@ -7,6 +7,8 @@ export type PublicOrderStatus = {
   order_status: string;
   payment_status: string;
   gateway_review_required: boolean;
+  total_paise: number;
+  currency: string;
   created_at: string;
   shipments: Array<{
     carrier: string;
@@ -25,7 +27,8 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
   if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
   const value = data as Record<string, unknown>;
   if (typeof value.order_number !== "string" || typeof value.order_status !== "string" ||
-      typeof value.payment_status !== "string" || typeof value.created_at !== "string") return null;
+      typeof value.payment_status !== "string" || typeof value.total_paise !== "number" ||
+      typeof value.currency !== "string" || typeof value.created_at !== "string") return null;
   const shipments = Array.isArray(value.shipments) ? value.shipments.flatMap((entry) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return [];
     const shipment = entry as Record<string, unknown>;
@@ -49,6 +52,8 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
     order_status: value.order_status,
     payment_status: value.payment_status,
     gateway_review_required: value.gateway_review_required === true,
+    total_paise: value.total_paise,
+    currency: value.currency,
     created_at: value.created_at,
     shipments,
   };
