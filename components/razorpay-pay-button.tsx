@@ -62,8 +62,16 @@ export function RazorpayPayButton({ trackingToken }: { trackingToken: string }) 
         orderNumber?: string;
         prefill?: { name: string; contact: string; email?: string };
         error?: string;
+        code?: string;
       };
-      if (!response.ok || !body.keyId || !body.orderId || !body.amountPaise || !body.prefill || !body.orderNumber) {
+      if (!response.ok) {
+        if (body.code === "PAYMENT_CONFIRMATION_PENDING" || body.code === "PAYMENT_AUTHORIZATION_PENDING") {
+          router.push("/order/" + encodeURIComponent(trackingToken) + "?razorpay_return=1");
+          return;
+        }
+        throw new Error(body.error ?? "Secure Razorpay order could not be prepared.");
+      }
+      if (!body.keyId || !body.orderId || !body.amountPaise || !body.prefill || !body.orderNumber) {
         throw new Error(body.error ?? "Secure Razorpay order could not be prepared.");
       }
       if (!window.Razorpay) throw new Error("Razorpay Checkout is still loading. Try again.");

@@ -5,7 +5,6 @@ import {
   isRecord,
   razorpayApi,
   type RazorpayOrder,
-  type RazorpayPayment,
   type RazorpayPaymentsCollection,
 } from "../../../../lib/payments/razorpay";
 import { createServiceClient } from "../../../../lib/supabase/service";
@@ -97,7 +96,7 @@ export async function POST(request: NextRequest) {
     return fail(409, "PAYMENT_ENVIRONMENT_MISMATCH", "This payment belongs to a different Razorpay environment.");
   }
 
-  let previousOrderId = payment.razorpay_order_id;
+  const previousOrderId = payment.razorpay_order_id;
   if (previousOrderId) {
     let providerOrder: RazorpayOrder;
     let collection: RazorpayPaymentsCollection;

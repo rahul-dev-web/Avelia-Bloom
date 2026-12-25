@@ -62,7 +62,7 @@ BEGIN
     OR p_amount_paise IS NULL OR p_amount_paise < 0
     OR (p_payload_sha256 IS NOT NULL AND p_payload_sha256 !~ '^[0-9a-f]{64}$')
   THEN
-    RAISE EXCEPTION 'INVALID_CASHFREE_EVENT' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'INVALID_RAZORPAY_EVENT' USING ERRCODE = '22023';
   END IF;
 
   INSERT INTO public.razorpay_gateway_events(
