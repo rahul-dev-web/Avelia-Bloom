@@ -102,11 +102,11 @@ export function CatalogueBrowser({
     return order.filter((status) => present.has(status));
   }, [products]);
 
-  useEffect(() => {
-    if (selectedColour !== "all" && !colourOptions.includes(selectedColour)) {
-      setSelectedColour("all");
-    }
-  }, [colourOptions, selectedColour]);
+  // Treat URL/state colours that are no longer present in the live catalogue
+  // as "all" without a cascading state update inside an effect.
+  const activeColour = selectedColour === "all" || colourOptions.includes(selectedColour)
+    ? selectedColour
+    : "all";
 
   useEffect(() => {
     const serialized = serializeCatalogueFilters(
@@ -114,7 +114,7 @@ export function CatalogueBrowser({
       {
         query,
         collection: selectedCollection,
-        colour: selectedColour,
+        colour: activeColour,
         availability: selectedAvailability,
         sort,
       },
@@ -130,7 +130,7 @@ export function CatalogueBrowser({
     if (nextUrl !== currentUrl) {
       window.history.replaceState(window.history.state, "", nextUrl);
     }
-  }, [query, selectedCollection, selectedColour, selectedAvailability, sort, collectionSlug]);
+  }, [query, selectedCollection, activeColour, selectedAvailability, sort, collectionSlug]);
 
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("en-IN");
@@ -168,7 +168,7 @@ export function CatalogueBrowser({
 
       return matchesVariantFilters(
         product.variants,
-        selectedColour,
+        activeColour,
         selectedAvailability,
       );
     });
@@ -177,7 +177,7 @@ export function CatalogueBrowser({
     query,
     collectionSlug,
     selectedCollection,
-    selectedColour,
+    activeColour,
     selectedAvailability,
   ]);
 
@@ -189,13 +189,13 @@ export function CatalogueBrowser({
   const hasActiveFilters =
     query.trim().length > 0 ||
     selectedCollection !== "all" ||
-    selectedColour !== "all" ||
+    activeColour !== "all" ||
     selectedAvailability !== "all";
   const hasActiveCriteria = hasActiveFilters || sort !== "newest";
   const activeFilterCount = [
     query.trim().length > 0,
     selectedCollection !== "all",
-    selectedColour !== "all",
+    activeColour !== "all",
     selectedAvailability !== "all",
     sort !== "newest",
   ].filter(Boolean).length;
@@ -268,7 +268,7 @@ export function CatalogueBrowser({
         <label className={styles.field}>
           <span>Colour</span>
           <select
-            value={selectedColour}
+            value={activeColour}
             onChange={(event) => setSelectedColour(event.target.value)}
             disabled={colourOptions.length === 0}
             aria-label="Filter by product colour"
@@ -346,9 +346,9 @@ export function CatalogueBrowser({
               <span aria-hidden="true">×</span>
             </button>
           ) : null}
-          {selectedColour !== "all" ? (
+          {activeColour !== "all" ? (
             <button className={styles.filterChip} type="button" onClick={() => setSelectedColour("all")}>
-              Colour: {selectedColour} <span aria-hidden="true">×</span>
+              Colour: {activeColour} <span aria-hidden="true">×</span>
             </button>
           ) : null}
           {selectedAvailability !== "all" ? (
