@@ -109,6 +109,7 @@ type PdfLine = { value: string; size?: number; bold?: boolean };
 
 export type InvoicePdfInput = {
   invoice_number: string;
+  document_type: "payment_receipt" | "tax_invoice" | "bill_of_supply";
   issued_at: string;
   seller_snapshot: Json;
   buyer_snapshot: Json;
@@ -145,6 +146,7 @@ export function renderPaymentReceipt(input: InvoicePdfInput): Buffer {
   if (text(buyer.email)) lines.push({ value: `Email: ${text(buyer.email)}` });
   const buyerAddress = addressLines(buyer.address);
   lines.push(...buyerAddress.map((value) => ({ value })));
+  if (text(record(buyer.address).stateCode)) lines.push({ value: `Billing State Code: ${text(record(buyer.address).stateCode)}` });
   if (text(buyer.pincode) && !buyerAddress.includes(text(buyer.pincode))) {
     lines.push({ value: `PIN: ${text(buyer.pincode)}` });
   }
