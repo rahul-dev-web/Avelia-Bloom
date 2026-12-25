@@ -13,6 +13,14 @@ type CheckoutResult = {
   paymentStatus: string;
   subtotalPaise: number;
   shippingPaise: number;
+  shippingTotalPaise: number;
+  taxableValuePaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  cessPaise: number;
+  taxTotalPaise: number;
+  documentType: "payment_receipt" | "tax_invoice" | "bill_of_supply";
   totalPaise: number;
   currency: "INR";
   paymentReference: string;
@@ -21,6 +29,29 @@ type CheckoutResult = {
   upiQrUrl: string | null;
   trackingToken: string;
 };
+
+
+const INDIAN_STATES = [
+  { code: "01", name: "Jammu and Kashmir" }, { code: "02", name: "Himachal Pradesh" },
+  { code: "03", name: "Punjab" }, { code: "04", name: "Chandigarh" },
+  { code: "05", name: "Uttarakhand" }, { code: "06", name: "Haryana" },
+  { code: "07", name: "Delhi" }, { code: "08", name: "Rajasthan" },
+  { code: "09", name: "Uttar Pradesh" }, { code: "10", name: "Bihar" },
+  { code: "11", name: "Sikkim" }, { code: "12", name: "Arunachal Pradesh" },
+  { code: "13", name: "Nagaland" }, { code: "14", name: "Manipur" },
+  { code: "15", name: "Mizoram" }, { code: "16", name: "Tripura" },
+  { code: "17", name: "Meghalaya" }, { code: "18", name: "Assam" },
+  { code: "19", name: "West Bengal" }, { code: "20", name: "Jharkhand" },
+  { code: "21", name: "Odisha" }, { code: "22", name: "Chhattisgarh" },
+  { code: "23", name: "Madhya Pradesh" }, { code: "24", name: "Gujarat" },
+  { code: "26", name: "Dadra and Nagar Haveli and Daman and Diu" },
+  { code: "27", name: "Maharashtra" }, { code: "29", name: "Karnataka" },
+  { code: "30", name: "Goa" }, { code: "31", name: "Lakshadweep" },
+  { code: "32", name: "Kerala" }, { code: "33", name: "Tamil Nadu" },
+  { code: "34", name: "Puducherry" }, { code: "35", name: "Andaman and Nicobar Islands" },
+  { code: "36", name: "Telangana" }, { code: "37", name: "Andhra Pradesh" },
+  { code: "38", name: "Ladakh" }, { code: "97", name: "Other Territory" },
+] as const;
 
 async function fingerprint(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -48,6 +79,11 @@ function checkoutError(code: string | undefined, fallback: string) {
   switch (code) {
     case "CHECKOUT_SETUP_REQUIRED": return "Secure checkout is not activated yet. No order was created.";
     case "PAYMENT_SETUP_REQUIRED": return "The owner has not enabled a verified UPI payment profile yet. No order was created.";
+    case "GST_PRODUCT_CLASSIFICATION_REQUIRED": return "A product is missing its CA-approved HSN or GST rate. No order was created.";
+    case "GST_PRODUCT_HSN_REQUIRED": return "A product is missing its HSN code. No order was created.";
+    case "GST_SHIPPING_TREATMENT_REQUIRED": return "Shipping tax treatment is awaiting CA confirmation. No order was created.";
+    case "GST_SHIPPING_CLASSIFICATION_REQUIRED": return "Shipping HSN/SAC or GST rate is missing. No order was created.";
+    case "GST_SETUP_REQUIRED": return "The store tax configuration is incomplete. No order was created."
     case "PIN_NOT_SERVICEABLE": return "This PIN code is not serviceable under the current shipping rules. No order was created.";
     case "OUT_OF_STOCK": return "Stock changed before checkout. Review your bag and try again.";
     case "ITEM_UNAVAILABLE": return "One or more products are no longer published or available.";
@@ -91,11 +127,13 @@ export function CheckoutPage() {
         line1: String(formData.get("addressLine1") ?? ""),
         line2: String(formData.get("addressLine2") ?? ""),
         city: String(formData.get("city") ?? ""),
-        state: String(formData.get("state") ?? ""),
+        state: INDIAN_STATES.find((item) => item.code === String(formData.get("stateCode") ?? ""))?.name ?? "",
         pincode: String(formData.get("pincode") ?? ""),
       },
       customerNote: String(formData.get("deliveryNotes") ?? ""),
       whatsappOptIn: formData.get("whatsappConsent") === "on",
+      buyerGstin: String(formData.get("buyerGstin") ?? "").trim().toUpperCase(),
+      placeOfSupplyStateCode: String(formData.get("stateCode") ?? ""),
     };
     try {
       const idempotencyKey = await getIdempotencyKey(payload);
@@ -134,8 +172,13 @@ export function CheckoutPage() {
             <p className="eyebrow">Order {result.orderNumber}</p>
             <h2 id="checkout-success-title">Payment pending</h2>
             <p>Your order has been created with a pending payment state. Do not transfer money to any payee other than the details shown here.</p>
-            <div className={styles.summaryRow}><span>Subtotal</span><strong>{formatPrice(result.subtotalPaise)}</strong></div>
-            <div className={styles.summaryRow}><span>Shipping</span><strong>{formatPrice(result.shippingPaise)}</strong></div>
+            <div className={styles.summaryRow}><span>{result.documentType === "tax_invoice" ? "Taxable items value" : "Subtotal"}</span><strong>{formatPrice(result.subtotalPaise)}</strong></div>
+            <div className={styles.summaryRow}><span>Shipping</span><strong>{formatPrice(result.shippingTotalPaise)}</strong></div>
+            {result.documentType === "tax_invoice" && result.cgstPaise > 0 ? <div className={styles.summaryRow}><span>CGST</span><strong>{formatPrice(result.cgstPaise)}</strong></div> : null}
+            {result.documentType === "tax_invoice" && result.sgstPaise > 0 ? <div className={styles.summaryRow}><span>SGST</span><strong>{formatPrice(result.sgstPaise)}</strong></div> : null}
+            {result.documentType === "tax_invoice" && result.igstPaise > 0 ? <div className={styles.summaryRow}><span>IGST</span><strong>{formatPrice(result.igstPaise)}</strong></div> : null}
+            {result.documentType === "tax_invoice" && result.cessPaise > 0 ? <div className={styles.summaryRow}><span>Cess</span><strong>{formatPrice(result.cessPaise)}</strong></div> : null}
+            {result.documentType === "tax_invoice" && result.taxTotalPaise > 0 ? <div className={styles.summaryRow}><span>Total GST / Cess</span><strong>{formatPrice(result.taxTotalPaise)}</strong></div> : null}
             <div className={styles.summaryRow}><span>Total to pay</span><strong>{formatPrice(result.totalPaise)}</strong></div>
             <div className={styles.paymentBox}>
               <h3>Manual UPI payment</h3>
@@ -162,18 +205,19 @@ export function CheckoutPage() {
           <div className={styles.columns}>
             <section className={styles.panel}>
               <h2>Delivery details</h2>
-              <p className={styles.status}>The server ignores browser-submitted prices and totals. It rechecks active products, variants, inventory and the PIN shipping rule in one database transaction.</p>
+              <p className={styles.status}>The server ignores browser-submitted prices and totals. It rechecks products, inventory, shipping and any configured tax treatment. GSTIN is optional for personal orders; enter it only when purchasing as a registered business.</p>
               {error ? <p className={styles.error} role="alert">{error}</p> : null}
               <form onSubmit={submitCheckout}>
                 <fieldset className={styles.fields} disabled={busy}>
                   <label className={styles.field}>Full name<input autoComplete="name" name="name" minLength={2} maxLength={100} required /></label>
                   <label className={styles.field}>Phone number<input autoComplete="tel" name="phone" inputMode="tel" pattern="[6-9][0-9]{9}" minLength={10} maxLength={10} placeholder="10-digit mobile number" required /></label>
                   <label className={styles.field}>Email address (optional)<input autoComplete="email" name="email" type="email" maxLength={254} /></label>
+                  <label className={styles.field}>GSTIN (optional, for business invoices)<input name="buyerGstin" autoCapitalize="characters" maxLength={15} placeholder="Leave blank for personal purchase" /></label>
                   <label className={styles.field}>PIN code<input autoComplete="postal-code" name="pincode" inputMode="numeric" pattern="[1-9][0-9]{5}" minLength={6} maxLength={6} required /></label>
                   <label className={styles.field + " " + styles.fieldWide}>Address line 1<input autoComplete="address-line1" name="addressLine1" minLength={4} maxLength={160} required /></label>
                   <label className={styles.field + " " + styles.fieldWide}>Address line 2 (optional)<input autoComplete="address-line2" name="addressLine2" maxLength={160} /></label>
                   <label className={styles.field}>City<input autoComplete="address-level2" name="city" minLength={2} maxLength={80} required /></label>
-                  <label className={styles.field}>State<input autoComplete="address-level1" name="state" minLength={2} maxLength={80} required /></label>
+                  <label className={styles.field}>State / Union Territory<select name="stateCode" autoComplete="address-level1" defaultValue="" required><option value="" disabled>Select delivery state</option>{INDIAN_STATES.map((item)=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
                   <label className={styles.field + " " + styles.fieldWide}>Delivery notes (optional)<textarea name="deliveryNotes" maxLength={500} /></label>
                   <label className={styles.consent}><input type="checkbox" name="whatsappConsent" /> <span>Send me WhatsApp updates about this order (order received, payment confirmation and shipping). No promotional messages. Reply STOP any time to opt out.</span></label>
                 </fieldset>
