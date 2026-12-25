@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   if (payment.payment_status !== "pending") {
     return fail(409, "PAYMENT_NOT_AVAILABLE", "This payment is not accepting another checkout attempt.");
   }
-  if (payment.amount_paise !== order.total_paise || order.currency !== "INR" || payment.amount_paise < 1) {
+  if (payment.amount_paise !== order.total_paise || order.currency !== "INR" || payment.amount_paise < 100) {
     return fail(409, "PAYMENT_AMOUNT_INVALID", "The order amount is not eligible for Razorpay checkout.");
   }
   if (payment.razorpay_mode && payment.razorpay_mode !== config.mode) {
