@@ -46,8 +46,13 @@ export function AdminLoginForm() {
 
       if (message.includes("Supabase browser configuration is missing")) {
         setStatus("Admin sign-in is not configured on this Cloudflare build. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as Cloudflare build variables, then redeploy.");
-      } else if (statusCode === 429 || errorCode === "over_request_rate_limit") {
-        setStatus("Supabase temporarily rate-limited sign-in emails. Wait at least 60 seconds before requesting another link.");
+      } else if (errorCode === "over_email_send_rate_limit") {
+        setStatus(`Supabase blocked this email request: ${message} This can be the per-address 60-second window or the built-in SMTP project quota (currently 2 emails per hour across the entire project). Waiting 60 seconds does not reset the hourly quota.`);
+      } else if (errorCode === "over_request_rate_limit") {
+        setStatus(`Supabase is throttling requests from this network/IP: ${message} Stop retrying and wait several minutes before one more attempt.`);
+      } else if (statusCode === 429) {
+        const diagnostic = [errorCode ? `[${errorCode}]` : "", message].filter(Boolean).join(" ");
+        setStatus(`Supabase returned HTTP 429: ${diagnostic}. This is not necessarily the 60-second per-email limit; check the exact Auth error and project email quota.`);
       } else {
         const diagnostic = [
           statusCode ? `HTTP ${statusCode}` : "",
