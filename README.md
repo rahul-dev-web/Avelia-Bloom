@@ -187,3 +187,6 @@ Further detail: [Phase 13 GST Tax Invoicing](docs/phase13-gst-tax-invoicing.md).
 
 
 GSTIN subsequently clarified by the owner as `05IJPPB0312C1ZV`; the value passes the database checksum and is saved. **GST Portal verification remains pending** (`seller_gstin_portal_verified=false`), so Payment Receipt remains the active document mode.
+
+
+GST Portal Search Taxpayer screenshot has now confirmed GSTIN `05IJPPB0312C1ZV` as **Active**, with legal name ALIYA BISHT, trade name AVELIA BLOOM, Proprietorship and Regular taxpayer type. The live Supabase seller profile is marked portal-verified. This does **not** activate GST invoicing: Payment Receipt remains selected until CA confirms product HSN/rates, shipping tax, reverse-charge and e-invoice applicability.
