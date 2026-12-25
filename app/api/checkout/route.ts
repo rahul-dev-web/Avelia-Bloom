@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "../../../lib/supabase/service";
+import { getCashfreeConfig } from "../../../lib/payments/cashfree";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -100,6 +101,21 @@ export async function POST(request: NextRequest) {
       (buyerGstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(buyerGstin)) ||
       !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(placeOfSupplyStateCode)) {
     return failure("Check the name, Indian mobile number, email, address and six-digit PIN.", 400, "INVALID_DELIVERY_DETAILS");
+  }
+
+  // Fail closed before creating an order if Cashfree cannot accept the payment yet.
+  if (!getCashfreeConfig()) {
+    return failure("Cashfree payment processing is not configured yet. No order was created.", 503, "PAYMENT_SETUP_REQUIRED");
+  }
+  try {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+    if (!siteUrl) throw new Error("Missing site URL");
+    const site = new URL(siteUrl);
+    if (process.env.NODE_ENV === "production" && site.protocol !== "https:") {
+      throw new Error("HTTPS is required");
+    }
+  } catch {
+    return failure("The secure store URL is not configured correctly. No order was created.", 503, "SITE_URL_SETUP_REQUIRED");
   }
 
   const supabase = createServiceClient();
