@@ -369,9 +369,11 @@ export type Database = {
           seller_address: string
           seller_email: string | null
           seller_gstin: string | null
+          seller_gstin_portal_verified: boolean
           seller_legal_name: string
           seller_phone: string | null
           seller_state_code: string | null
+          seller_trade_name: string
           shipping_cess_rate: number
           shipping_gst_rate: number | null
           shipping_hsn_code: string | null
@@ -395,9 +397,11 @@ export type Database = {
           seller_address?: string
           seller_email?: string | null
           seller_gstin?: string | null
+          seller_gstin_portal_verified?: boolean
           seller_legal_name?: string
           seller_phone?: string | null
           seller_state_code?: string | null
+          seller_trade_name?: string
           shipping_cess_rate?: number
           shipping_gst_rate?: number | null
           shipping_hsn_code?: string | null
@@ -420,9 +424,11 @@ export type Database = {
           seller_address?: string
           seller_email?: string | null
           seller_gstin?: string | null
+          seller_gstin_portal_verified?: boolean
           seller_legal_name?: string
           seller_phone?: string | null
           seller_state_code?: string | null
+          seller_trade_name?: string
           shipping_cess_rate?: number
           shipping_gst_rate?: number | null
           shipping_hsn_code?: string | null
