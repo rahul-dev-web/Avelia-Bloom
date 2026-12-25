@@ -83,7 +83,9 @@ function checkoutError(code: string | undefined, fallback: string) {
     case "GST_PRODUCT_HSN_REQUIRED": return "A product is missing its HSN code. No order was created.";
     case "GST_SHIPPING_TREATMENT_REQUIRED": return "Shipping tax treatment is awaiting CA confirmation. No order was created.";
     case "GST_SHIPPING_CLASSIFICATION_REQUIRED": return "Shipping HSN/SAC or GST rate is missing. No order was created.";
-    case "GST_SETUP_REQUIRED": return "The store tax configuration is incomplete. No order was created."
+    case "GST_SETUP_REQUIRED": return "The store tax configuration is incomplete. No order was created.";
+    case "GST_E_INVOICE_REQUIRED": return "The store requires an IRN / e-invoice integration before accepting GST-invoiced orders.";
+    case "GST_REVERSE_CHARGE_UNSUPPORTED": return "This order requires a reverse-charge workflow that has not been enabled. Contact the store owner."
     case "PIN_NOT_SERVICEABLE": return "This PIN code is not serviceable under the current shipping rules. No order was created.";
     case "OUT_OF_STOCK": return "Stock changed before checkout. Review your bag and try again.";
     case "ITEM_UNAVAILABLE": return "One or more products are no longer published or available.";
