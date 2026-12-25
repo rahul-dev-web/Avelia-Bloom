@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { AdminWorkspaceShell } from "../../../../components/admin/admin-workspace-shell";
 import styles from "../../../../components/admin/admin-data.module.css";
 import { requireStoreAdmin } from "../../../../lib/auth/admin";
@@ -17,18 +18,29 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
     supabase.from("store_categories").select("id,slug,title,category_kind").eq("is_active", true).order("sort_order"),
   ]);
 
+  const productRows = (products ?? []).map((product) => ({
+    ...product,
+    product_media: product.product_media.map((media) => ({
+      ...media,
+      publicUrl: supabase.storage.from("product-media").getPublicUrl(media.storage_path).data.publicUrl,
+    })),
+  }));
+
   return (
     <AdminWorkspaceShell activeSection="products">
       <main className={styles.content}>
-        <section className={styles.intro}><p className="eyebrow">Catalogue management</p><h2>Products and variants</h2><p>Create products as drafts, attach approved images, configure variants and publish only after names, prices, stock and media are owner-approved.</p></section>
+        <section className={styles.intro}><p className="eyebrow">Catalogue management</p><h2>Products and variants</h2><p>Create a draft, upload its primary product photo, add gallery images and variants, then publish only after the product information, price and stock are approved.</p><p className={styles.muted}>Recommended photo set: front view, back view, close-up/detail and lifestyle image. Use original product photos; do not use the full homepage mockup as a product image.</p></section>
         {params.saved && savedText[params.saved] ? <p className={styles.notice} role="status">{savedText[params.saved]}</p> : null}
         {params.error && errorText[params.error] ? <p className={styles.alert} role="alert">{errorText[params.error]}</p> : null}
         <section className={styles.panel}>
           <h3>Create product draft</h3>
-          <form action={createProduct} className={styles.form}>
+          <form action={createProduct} className={styles.form} encType="multipart/form-data">
             <label className={styles.field}>Product name<input name="name" minLength={2} maxLength={120} required /></label>
             <label className={styles.field}>Slug (optional)<input name="slug" maxLength={120} placeholder="generated-from-name" /></label>
             <label className={styles.field + " " + styles.wide}>Description<textarea name="description" maxLength={4000} /></label>
+            <label className={styles.field}>Primary product image (optional)<input name="primaryImage" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+            <label className={styles.field}>Image alt text<input name="primaryImageAltText" minLength={3} maxLength={200} placeholder="Required when an image is selected" /></label>
+            <p className={styles.muted + " " + styles.wide}>The first image is saved as the Front image. You can add back, detail and lifestyle photos after the draft is created.</p>
             <button className={styles.button} type="submit">Create draft</button>
           </form>
         </section>
@@ -36,7 +48,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
           <div className={styles.row}><h3>Catalogue records</h3><span className={styles.tag}>{products?.length ?? 0} products</span></div>
           {!products?.length ? <p className={styles.empty}>No product records yet. Add only owner-approved tote designs and prices; no sample products are inserted.</p> : null}
           <div className={styles.list}>
-            {(products ?? []).map((product) => (
+            {productRows.map((product) => (
               <article className={styles.panel} key={product.id}>
                 <div className={styles.row}><h3>{product.name}</h3><span className={styles.tag}>{product.publication_status}</span></div>
                 <p className={styles.muted}>/{product.slug} · {product.product_variants.length} variants · {product.product_media.length} media items</p>
@@ -96,14 +108,24 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                   </form>
                 </details>
                 <hr className={styles.divider} />
-                <h4>Product media</h4>
-                {product.product_media.map((media) => <p className={styles.muted} key={media.id}>{media.media_kind}: {media.alt_text} · <code>{media.storage_path}</code></p>)}
+                <h4>Product gallery</h4>
+                {!product.product_media.length ? <p className={styles.empty}>No product images uploaded yet. Upload the front image first, then add back, detail and lifestyle views.</p> : null}
+                <div className={styles.mediaGrid}>
+                  {product.product_media.map((media) => (
+                    <a className={styles.mediaCard} href={media.publicUrl} target="_blank" rel="noreferrer" key={media.id}>
+                      <Image src={media.publicUrl} alt={media.alt_text} width={144} height={144} unoptimized className={styles.mediaThumb} />
+                      <span>{media.media_kind}</span>
+                      <small>{media.alt_text}</small>
+                    </a>
+                  ))}
+                </div>
                 <form action={uploadProductMedia} encType="multipart/form-data" className={styles.form}>
                   <input type="hidden" name="productId" value={product.id} />
                   <label className={styles.field}>Image file<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
                   <label className={styles.field}>Alt text<input name="altText" minLength={3} maxLength={200} required /></label>
+                  <label className={styles.field}>Attach image to variant<select name="variantId" defaultValue=""><option value="">Entire product / shared image</option>{product.product_variants.map((variant) => <option value={variant.id} key={variant.id}>{variant.label}</option>)}</select></label>
                   <label className={styles.field}>Media type<select name="mediaKind" defaultValue="front"><option value="front">Front</option><option value="back">Back</option><option value="detail">Detail</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option></select></label>
-                  <button className={styles.buttonLight} type="submit">Upload image</button>
+                  <button className={styles.buttonLight} type="submit">Upload gallery image</button>
                 </form>
               </article>
             ))}
