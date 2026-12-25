@@ -38,6 +38,20 @@ function optionalPercent(value: string): number | null | undefined {
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : undefined;
 }
 
+function isValidGstin(value: string): boolean {
+  const normalized = value.trim().toUpperCase();
+  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) return false;
+  const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let total = 0;
+  for (let index = 0; index < 14; index += 1) {
+    const digit = alphabet.indexOf(normalized[index]);
+    if (digit < 0) return false;
+    const product = digit * (index % 2 === 0 ? 1 : 2);
+    total += Math.floor(product / 36) + (product % 36);
+  }
+  return normalized[14] === alphabet[(36 - (total % 36)) % 36];
+}
+
 export async function createProduct(formData: FormData) {
   const { supabase } = await requireStoreAdmin();
   const name = field(formData, "name");
@@ -396,6 +410,7 @@ export async function assignProductCollection(formData: FormData) {
 export async function saveInvoiceSettings(formData: FormData) {
   const { user, supabase } = await requireStoreAdmin();
   const legalName = field(formData, "sellerLegalName");
+  const tradeName = field(formData, "sellerTradeName");
   const address = field(formData, "sellerAddress");
   const email = field(formData, "sellerEmail");
   const phone = field(formData, "sellerPhone");
@@ -404,6 +419,7 @@ export async function saveInvoiceSettings(formData: FormData) {
   const documentType = field(formData, "documentType") || "payment_receipt";
   const registrationType = field(formData, "gstRegistrationType") || "unconfirmed";
   const sellerGstin = field(formData, "sellerGstin").toUpperCase();
+  const sellerGstinPortalVerified = field(formData, "sellerGstinPortalVerified") === "on";
   const sellerStateCode = field(formData, "sellerStateCode");
   const gstInvoicePrefix = field(formData, "gstInvoicePrefix").toUpperCase() || "AVB";
   const shippingTaxTreatment = field(formData, "shippingTaxTreatment") || "pending_review";
@@ -416,14 +432,13 @@ export async function saveInvoiceSettings(formData: FormData) {
   const reverseChargeText = field(formData, "reverseChargeApplicable");
   const reverseChargeApplicable = reverseChargeText === "yes" ? true : reverseChargeText === "no" ? false : null;
   const eInvoiceStatus = field(formData, "eInvoiceStatus") || "unconfirmed";
-  const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-
-  if (legalName.length < 2 || legalName.length > 160 || address.length < 5 || address.length > 500 ||
+  if (legalName.length < 2 || legalName.length > 160 || tradeName.length > 160 || address.length < 5 || address.length > 500 ||
       (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 254 || phone.length > 32 ||
       !/^[A-Z0-9]{2,12}$/.test(prefix) ||
       !["payment_receipt", "tax_invoice", "bill_of_supply"].includes(documentType) ||
       !["unconfirmed", "regular", "composition"].includes(registrationType) ||
-      (sellerGstin && !gstinPattern.test(sellerGstin)) ||
+      (sellerGstin && !isValidGstin(sellerGstin)) ||
+      (sellerGstinPortalVerified && !sellerGstin) ||
       (sellerStateCode && !/^(0[1-9]|[12][0-9]|3[0-8]|97)$/.test(sellerStateCode)) ||
       (sellerGstin && sellerStateCode && sellerGstin.slice(0,2) !== sellerStateCode) ||
       !/^[A-Z0-9]{2,3}$/.test(gstInvoicePrefix) ||
@@ -433,22 +448,22 @@ export async function saveInvoiceSettings(formData: FormData) {
       !["inclusive", "exclusive"].includes(shippingPriceTaxMode) ||
       !["unconfirmed", "not_applicable", "required"].includes(eInvoiceStatus)) redirect("/admin/invoices?error=settings-input");
 
-  if (documentType === "tax_invoice" && (registrationType !== "regular" || !sellerGstin || !sellerStateCode ||
+  if (documentType === "tax_invoice" && (registrationType !== "regular" || !sellerGstin || !sellerGstinPortalVerified || !sellerStateCode ||
       sellerGstin.slice(0,2) !== sellerStateCode || shippingTaxTreatment === "pending_review" ||
       reverseChargeApplicable === null || eInvoiceStatus === "unconfirmed" ||
       (shippingTaxTreatment === "taxable" && (!shippingHsnCode || shippingGstRate === null)))) {
     redirect("/admin/invoices?error=gst-configuration-incomplete");
   }
-  if (documentType === "bill_of_supply" && (registrationType !== "composition" || !sellerGstin || !sellerStateCode ||
+  if (documentType === "bill_of_supply" && (registrationType !== "composition" || !sellerGstin || !sellerGstinPortalVerified || !sellerStateCode ||
       sellerGstin.slice(0,2) !== sellerStateCode)) {
     redirect("/admin/invoices?error=gst-configuration-incomplete");
   }
 
   const { error } = await supabase.from("invoice_settings").upsert({
     singleton_key: true, document_type: documentType, gst_registration_type: registrationType,
-    seller_legal_name: legalName, seller_address: address, seller_email: email || null,
+    seller_legal_name: legalName, seller_trade_name: tradeName, seller_address: address, seller_email: email || null,
     seller_phone: phone || null, invoice_prefix: prefix, auto_issue_enabled: autoIssue,
-    seller_gstin: sellerGstin || null, seller_state_code: sellerStateCode || null,
+    seller_gstin: sellerGstin || null, seller_gstin_portal_verified: sellerGstinPortalVerified, seller_state_code: sellerStateCode || null,
     gst_invoice_prefix: gstInvoicePrefix, shipping_tax_treatment: shippingTaxTreatment,
     shipping_hsn_code: shippingHsnCode || null, shipping_gst_rate: shippingGstRate,
     shipping_cess_rate: shippingCessRate, shipping_price_tax_mode: shippingPriceTaxMode,
