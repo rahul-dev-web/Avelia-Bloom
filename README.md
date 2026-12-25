@@ -197,6 +197,6 @@ GST Portal Search Taxpayer screenshot has now confirmed GSTIN `05IJPPB0312C1ZV` 
 - Checkout uses Razorpay Standard Checkout. The server creates a Razorpay Order from the authoritative Supabase order total in paise.
 - The browser callback is verified server-side using the stored Razorpay Order ID and the Key Secret; the server then fetches the payment from Razorpay and only settles a payment whose provider status is `captured`.
 - The webhook endpoint is `/api/webhooks/razorpay`. Configure `payment.captured` and `payment.failed` events in Razorpay Dashboard. Webhook signatures are checked against the raw request body and duplicate deliveries are idempotent.
-- Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as secrets on the Cloudflare `avelia-bloom` Worker. Use Test Mode credentials first; live credentials must use the `rzp_live_` key prefix.
+- Configure `SUPABASE_SECRET_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as runtime Secrets on Cloudflare Worker `avelia-bloom`. The APIs remain fail-closed until they are present; use Test Mode credentials before live.
 - Do not put Razorpay credentials in `NEXT_PUBLIC_*` variables or commit their values to Git.
 - Legacy Cashfree database columns, migration history and event table are retained for audit compatibility; the active application checkout routes and UI use Razorpay.

@@ -3,7 +3,7 @@
 ## Active payment flow
 
 1. Avelia creates the customer order in Supabase using server-calculated prices, tax and shipping.
-2. The server creates a Razorpay Order with that authoritative total in INR paise.
+2. The server creates a Razorpay Order with that authoritative total in INR paise (minimum ₹1).
 3. Razorpay Standard Checkout opens in the browser using the public Key ID and the provider Order ID.
 4. On success, the server verifies the Checkout HMAC signature using the stored provider Order ID, fetches the payment from Razorpay and checks the amount, currency, order reference and `captured` status.
 5. Razorpay webhooks provide the independent server-to-server confirmation path. The webhook handler verifies the HMAC against the raw request body, fetches captured payments from Razorpay, deduplicates delivery events and calls an atomic Supabase settlement function.
@@ -22,27 +22,28 @@ An authorised-but-not-captured payment is not treated as paid and the customer i
 5. Set a strong webhook secret in Razorpay's webhook setup and save the exact same value as `RAZORPAY_WEBHOOK_SECRET`.
 6. Subscribe to **payment.captured** and **payment.failed**. Save the webhook configuration.
 
-## Add secrets to Cloudflare
+## Add runtime secrets to Cloudflare
 
-In Cloudflare Dashboard:
+The existing Worker should be deployed before adding provider credentials. The app intentionally does not contain placeholder keys.
 
 1. Open **Workers & Pages → Workers → avelia-bloom**.
 2. Open **Settings → Variables and Secrets**.
-3. Add these as **Secret**, not plain text:
-   - `RAZORPAY_KEY_ID`
-   - `RAZORPAY_KEY_SECRET`
-   - `RAZORPAY_WEBHOOK_SECRET`
-4. Save the secrets. The repository's `cloudflare.config.ts` now declares the runtime secret bindings; the connected GitHub Workers Build uses the existing `main` branch connection.
+3. Add the following as **Secret**, not plain text or Build variable:
+   - `SUPABASE_SECRET_KEY` — Supabase Project → Settings → API Keys → secret/service key. This is required for the server-side checkout and payment settlement.
+   - `RAZORPAY_KEY_ID` — Razorpay Test Mode Key ID (starts with `rzp_test_`).
+   - `RAZORPAY_KEY_SECRET` — matching Razorpay Test Mode Key Secret.
+   - `RAZORPAY_WEBHOOK_SECRET` — the exact webhook secret saved in Razorpay Dashboard.
+4. Save all four runtime secrets. Never put their values in GitHub source, `.env.example`, a public variable or this chat.
 
-Do not paste secret values into GitHub source, Notion, a public variable, or this chat.
+The current `cloudflare.config.ts` intentionally does not require placeholder secret values at build time. Cloudflare Worker Secrets added in the dashboard remain attached across later deployments. The payment APIs fail closed until the Supabase runtime secret and all Razorpay secrets are set.
 
 ## Test before going live
 
-- Keep the Test Mode Key ID (prefix `rzp_test_`) and Key Secret during sandbox testing.
+- Keep the Test Mode Key ID and Key Secret during sandbox testing.
 - Run a low-value test order and verify the callback, signature, provider payment record, `payment.captured` webhook, order paid state and stock settlement.
 - Test failed, dismissed, delayed callback, duplicate webhook, authorised-but-not-captured, wrong amount/currency and stock-reconciliation cases.
 - Check the Razorpay Dashboard shows the payment as **Captured**, not merely **Authorised**.
-- Only after UAT, swap to the merchant's Live Mode Key ID/Secret (prefix `rzp_live_`) and ensure the webhook endpoint is configured for Live Mode too. Do not assume test credentials can process live transactions.
+- Only after UAT, replace the Test Mode Key ID/Secret with the merchant's Live Mode credentials (prefix `rzp_live_`) and ensure the webhook endpoint is configured for Live Mode too. Do not assume test credentials can process live transactions.
 
 ## Legacy Cashfree records
 
