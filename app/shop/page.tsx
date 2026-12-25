@@ -8,8 +8,32 @@ import { getPublishedCatalogue } from "../../lib/catalogue-server";
 
 export const metadata: Metadata = { title: "Shop All", description: "Explore the Avelia Bloom tote collection." };
 
-export default async function ShopPage() {
-  const products = await getPublishedCatalogue();
+type ShopSearchParams = {
+  q?: string | string[];
+  collection?: string | string[];
+  colour?: string | string[];
+  availability?: string | string[];
+  sort?: string | string[];
+};
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams: Promise<ShopSearchParams>;
+}) {
+  const [products, params] = await Promise.all([getPublishedCatalogue(), searchParams]);
+  const initialFilters = {
+    query: firstParam(params.q),
+    collection: firstParam(params.collection),
+    colour: firstParam(params.colour),
+    availability: firstParam(params.availability),
+    sort: firstParam(params.sort),
+  };
+
   return (
     <div className="site-shell">
       <SiteHeader />
@@ -22,7 +46,7 @@ export default async function ShopPage() {
             {collectionDefinitions.map((collection) => <Link key={collection.slug} href={`/collections/${collection.slug}`}>{collection.title}</Link>)}
           </nav>
         </div>
-        <CatalogueBrowser products={products} />
+        <CatalogueBrowser products={products} initialFilters={initialFilters} />
       </main>
       <SiteFooter />
     </div>

@@ -1,18 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CatalogueProductCard } from "./catalogue-product-card";
 import {
   collectionDefinitions,
   type CatalogueProduct,
   type InventoryStatus,
-  type ProductVariant,
 } from "../lib/catalogue";
+import {
+  matchesVariantFilters,
+  serializeCatalogueFilters,
+  sortCatalogueProducts,
+  type CatalogueFilters,
+  type CatalogueSort,
+} from "../lib/catalogue-browser.mjs";
 import styles from "./catalogue-browser.module.css";
 
 type CatalogueBrowserProps = {
   products: CatalogueProduct[];
   collectionSlug?: string;
+  initialFilters?: CatalogueFilters;
 };
 
 const productCollections = collectionDefinitions.filter(
@@ -26,50 +33,41 @@ const availabilityLabels: Record<InventoryStatus, string> = {
   unknown: "Availability to be confirmed",
 };
 
-function getAvailability(variant: ProductVariant): InventoryStatus {
-  if (
-    variant.inventoryStatus === "out_of_stock" ||
-    variant.inventoryQuantity === 0
-  ) {
-    return "out_of_stock";
-  }
+const sortLabels: Record<CatalogueSort, string> = {
+  newest: "Newest",
+  "price-asc": "Price: low to high",
+  "price-desc": "Price: high to low",
+};
 
-  return variant.inventoryStatus;
+function isSort(value: string | undefined): value is CatalogueSort {
+  return value === "newest" || value === "price-asc" || value === "price-desc";
 }
 
-function searchableProductText(product: CatalogueProduct) {
-  const collectionTitles = product.collectionSlugs.map(
-    (slug) =>
-      collectionDefinitions.find((collection) => collection.slug === slug)
-        ?.title ?? slug,
-  );
-
-  const variantTerms = product.variants.flatMap((variant) => [
-    variant.label,
-    variant.colour ?? "",
-    variant.design ?? "",
-    variant.sku ?? "",
-  ]);
-
-  return [
-    product.name,
-    product.description,
-    product.slug,
-    ...collectionTitles,
-    ...variantTerms,
-  ]
-    .join(" ")
-    .toLocaleLowerCase("en-IN");
+function isAvailability(value: string | undefined): value is InventoryStatus {
+  return value === "in_stock" || value === "out_of_stock" ||
+    value === "made_to_order" || value === "unknown";
 }
 
 export function CatalogueBrowser({
   products,
   collectionSlug,
+  initialFilters,
 }: CatalogueBrowserProps) {
-  const [query, setQuery] = useState("");
-  const [selectedCollection, setSelectedCollection] = useState("all");
-  const [selectedColour, setSelectedColour] = useState("all");
-  const [selectedAvailability, setSelectedAvailability] = useState("all");
+  const [query, setQuery] = useState(initialFilters?.query ?? "");
+  const [selectedCollection, setSelectedCollection] = useState(() => {
+    const value = initialFilters?.collection;
+    return !collectionSlug && value && productCollections.some((item) => item.slug === value)
+      ? value
+      : "all";
+  });
+  const [selectedColour, setSelectedColour] = useState(initialFilters?.colour ?? "all");
+  const [selectedAvailability, setSelectedAvailability] = useState<InventoryStatus | "all">(
+    isAvailability(initialFilters?.availability) ? initialFilters.availability : "all",
+  );
+  const [sort, setSort] = useState<CatalogueSort>(
+    isSort(initialFilters?.sort) ? initialFilters.sort : "newest",
+  );
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const colourOptions = useMemo(
     () =>
@@ -94,21 +92,70 @@ export function CatalogueBrowser({
     ];
     const present = new Set(
       products.flatMap((product) =>
-        product.variants.map((variant) => getAvailability(variant)),
+        product.variants.map((variant) =>
+          variant.inventoryStatus === "out_of_stock" || variant.inventoryQuantity === 0
+            ? "out_of_stock"
+            : variant.inventoryStatus,
+        ),
       ),
     );
     return order.filter((status) => present.has(status));
   }, [products]);
 
+  useEffect(() => {
+    if (selectedColour !== "all" && !colourOptions.includes(selectedColour)) {
+      setSelectedColour("all");
+    }
+  }, [colourOptions, selectedColour]);
+
+  useEffect(() => {
+    const serialized = serializeCatalogueFilters(
+      window.location.search,
+      {
+        query,
+        collection: selectedCollection,
+        colour: selectedColour,
+        availability: selectedAvailability,
+        sort,
+      },
+      Boolean(collectionSlug),
+    );
+    const nextUrl = window.location.pathname +
+      (serialized ? "?" + serialized : "") +
+      window.location.hash;
+    const currentUrl = window.location.pathname +
+      window.location.search +
+      window.location.hash;
+
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, [query, selectedCollection, selectedColour, selectedAvailability, sort, collectionSlug]);
+
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("en-IN");
 
     return products.filter((product) => {
-      if (
-        normalizedQuery &&
-        !searchableProductText(product).includes(normalizedQuery)
-      ) {
-        return false;
+      if (normalizedQuery) {
+        const collectionTitles = product.collectionSlugs.map(
+          (slug) =>
+            collectionDefinitions.find((collection) => collection.slug === slug)?.title ?? slug,
+        );
+        const variantTerms = product.variants.flatMap((variant) => [
+          variant.label,
+          variant.colour ?? "",
+          variant.design ?? "",
+          variant.sku ?? "",
+        ]);
+        const searchableText = [
+          product.name,
+          product.description,
+          product.slug,
+          ...collectionTitles,
+          ...variantTerms,
+        ].join(" ").toLocaleLowerCase("en-IN");
+
+        if (!searchableText.includes(normalizedQuery)) return false;
       }
 
       if (
@@ -119,23 +166,11 @@ export function CatalogueBrowser({
         return false;
       }
 
-      if (
-        selectedColour !== "all" &&
-        !product.variants.some((variant) => variant.colour === selectedColour)
-      ) {
-        return false;
-      }
-
-      if (
-        selectedAvailability !== "all" &&
-        !product.variants.some(
-          (variant) => getAvailability(variant) === selectedAvailability,
-        )
-      ) {
-        return false;
-      }
-
-      return true;
+      return matchesVariantFilters(
+        product.variants,
+        selectedColour,
+        selectedAvailability,
+      );
     });
   }, [
     products,
@@ -146,34 +181,59 @@ export function CatalogueBrowser({
     selectedAvailability,
   ]);
 
+  const sortedProducts = useMemo(
+    () => sortCatalogueProducts(filteredProducts, sort),
+    [filteredProducts, sort],
+  );
+
   const hasActiveFilters =
     query.trim().length > 0 ||
     selectedCollection !== "all" ||
     selectedColour !== "all" ||
     selectedAvailability !== "all";
+  const hasActiveCriteria = hasActiveFilters || sort !== "newest";
+  const activeFilterCount = [
+    query.trim().length > 0,
+    selectedCollection !== "all",
+    selectedColour !== "all",
+    selectedAvailability !== "all",
+    sort !== "newest",
+  ].filter(Boolean).length;
+  const resultCount =
+    filteredProducts.length === products.length
+      ? `${products.length} products`
+      : `${filteredProducts.length} of ${products.length} products`;
 
   function clearFilters() {
     setQuery("");
     setSelectedCollection("all");
     setSelectedColour("all");
     setSelectedAvailability("all");
+    setSort("newest");
+    setMobileFiltersOpen(false);
   }
-
-  const resultCount =
-    filteredProducts.length === products.length
-      ? `${products.length} products`
-      : `${filteredProducts.length} of ${products.length} products`;
 
   return (
     <section className="catalogue-results page-width" aria-label="Catalogue products">
-      <div className="catalogue-results-heading">
-        <h2>{collectionSlug ? "In this edit" : "All designs"}</h2>
-        <span aria-live="polite">{resultCount}</span>
+      <div className={styles.filterHeader}>
+        <button
+          className={styles.mobileFilterToggle}
+          type="button"
+          aria-expanded={mobileFiltersOpen}
+          aria-controls="catalogue-filter-controls"
+          onClick={() => setMobileFiltersOpen((open) => !open)}
+        >
+          {mobileFiltersOpen ? "Hide filters" : "Filter & sort"}
+          {activeFilterCount > 0 ? <span className={styles.activeCount}>{activeFilterCount}</span> : null}
+        </button>
+        <span className={styles.resultCount} aria-live="polite">{resultCount}</span>
       </div>
 
       <form
-        className={`${styles.toolbar} ${collectionSlug ? styles.toolbarScoped : ""}`}
+        id="catalogue-filter-controls"
+        className={`${styles.toolbar} ${collectionSlug ? styles.toolbarScoped : ""} ${mobileFiltersOpen ? styles.toolbarMobileOpen : ""}`}
         role="search"
+        aria-label="Catalogue filters and sorting"
         onSubmit={(event) => event.preventDefault()}
       >
         <label className={styles.field}>
@@ -228,14 +288,12 @@ export function CatalogueBrowser({
           <span>Availability</span>
           <select
             value={selectedAvailability}
-            onChange={(event) => setSelectedAvailability(event.target.value)}
+            onChange={(event) => setSelectedAvailability(event.target.value as InventoryStatus | "all")}
             disabled={availabilityOptions.length === 0}
-            aria-label="Filter by availability"
+            aria-label="Filter by product availability"
           >
             <option value="all">
-              {availabilityOptions.length > 0
-                ? "All availability"
-                : "No inventory data yet"}
+              {availabilityOptions.length > 0 ? "All availability" : "No inventory data yet"}
             </option>
             {availabilityOptions.map((status) => (
               <option key={status} value={status}>
@@ -245,22 +303,67 @@ export function CatalogueBrowser({
           </select>
         </label>
 
+        <label className={styles.field}>
+          <span>Sort by</span>
+          <select
+            value={sort}
+            onChange={(event) => setSort(event.target.value as CatalogueSort)}
+            aria-label="Sort products"
+          >
+            {Object.entries(sortLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+
         <div className={styles.toolbarFooter}>
           <p>
             {products.length === 0
-              ? "Colour and availability filters will activate when approved product variants and inventory are published."
-              : "Filter options are based on the published product and variant data."}
+              ? "Filters and sorting will use approved product and variant data once the client publishes it."
+              : "Filter options are based on published product and variant data."}
           </p>
           <button
             className={styles.clearButton}
             type="button"
             onClick={clearFilters}
-            disabled={!hasActiveFilters}
+            disabled={!hasActiveCriteria}
           >
-            Clear filters
+            Clear all
           </button>
         </div>
       </form>
+
+      {hasActiveCriteria ? (
+        <div className={styles.activeFilters} aria-label="Active filters and sorting">
+          {query.trim() ? (
+            <button className={styles.filterChip} type="button" onClick={() => setQuery("")}>
+              Search: {query.trim()} <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+          {selectedCollection !== "all" ? (
+            <button className={styles.filterChip} type="button" onClick={() => setSelectedCollection("all")}>
+              {productCollections.find((item) => item.slug === selectedCollection)?.title ?? selectedCollection}
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+          {selectedColour !== "all" ? (
+            <button className={styles.filterChip} type="button" onClick={() => setSelectedColour("all")}>
+              Colour: {selectedColour} <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+          {selectedAvailability !== "all" ? (
+            <button className={styles.filterChip} type="button" onClick={() => setSelectedAvailability("all")}>
+              {availabilityLabels[selectedAvailability]} <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+          {sort !== "newest" ? (
+            <button className={styles.filterChip} type="button" onClick={() => setSort("newest")}>
+              Sort: {sortLabels[sort]} <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+          <button className={styles.clearAllChip} type="button" onClick={clearFilters}>Clear all</button>
+        </div>
+      ) : null}
 
       {products.length === 0 ? (
         <div className="catalogue-empty-state">
@@ -268,9 +371,7 @@ export function CatalogueBrowser({
             {collectionSlug ? "Coming into focus" : "The catalogue is taking shape"}
           </p>
           <h2>
-            {collectionSlug
-              ? "No approved designs are published here yet."
-              : "Products are not published yet."}
+            {collectionSlug ? "No approved designs are published here yet." : "Products are not published yet."}
           </h2>
           <p>
             {collectionSlug
@@ -278,9 +379,9 @@ export function CatalogueBrowser({
               : "Final product names, photographs, prices and stock have not been approved. Nothing on this page is available to purchase yet."}
           </p>
         </div>
-      ) : filteredProducts.length > 0 ? (
+      ) : sortedProducts.length > 0 ? (
         <div className="catalogue-product-grid">
-          {filteredProducts.map((product) => (
+          {sortedProducts.map((product) => (
             <CatalogueProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -289,12 +390,8 @@ export function CatalogueBrowser({
           <p className="eyebrow">Try another search</p>
           <h2>No designs match these filters.</h2>
           <p>Change your search or clear the filters to see the available designs.</p>
-          <button
-            className={styles.emptyClearButton}
-            type="button"
-            onClick={clearFilters}
-          >
-            Clear filters
+          <button className={styles.emptyClearButton} type="button" onClick={clearFilters}>
+            Clear all
           </button>
         </div>
       )}
