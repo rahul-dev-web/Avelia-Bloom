@@ -148,3 +148,14 @@ The earlier phase notes above are historical implementation records. For the cur
 - **Deferred by decision:** custom SMTP and email template changes until the business has a domain and mail provider. AI support and customisation intake remain disabled until their secrets and policy/UAT gates are met.
 
 Do not treat a successful workers.dev deployment or passing CI as proof that payments, shipping, notifications, admin login or the full ecommerce journey are production-ready.
+
+
+## Phase 12 — Admin usability and product media (25 December 2026)
+
+- Removed the misleading hard-coded `Backend not connected` label. Protected Admin pages now show `Database connected` only after the route is admitted through the Supabase Auth + `store_admins` owner/admin gate.
+- Hardened the PKCE callback response so session cookies are written to the exact redirect response returned to the browser. A missing PKCE verifier gets a dedicated same-browser explanation. The owner must complete the email link in the same browser/device/profile where sign-in began; on Android Gmail use Open in Chrome before completing the link.
+- Product draft creation now accepts an optional primary product photo and alt text. The product gallery shows stored image previews and supports additional front/back/detail/lifestyle/other images attached either to the whole product or a specific variant.
+- Image upload accepts JPEG/PNG/WebP up to 10 MB and stores media in the existing product-media bucket. Drafts remain unpublished until explicitly activated.
+- CI and Cloudflare compatibility passed on source commit [0175457](https://github.com/rahul-dev-web/Avelia-Bloom/commit/01754578d0e0b8e99251bd5d9a8d23b490cc32e0): [CI](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996564) · [Cloudflare compatibility](https://github.com/rahul-dev-web/Avelia-Bloom/actions/runs/51737996607).
+- Full notes: [Phase 12 — Admin usability, session persistence and product media](docs/phase12-admin-usability-session-and-product-media.md).
+- The new code is committed to main; confirm that the client-owned Cloudflare Worker has deployed commit `0175457` or later before testing. The connected developer Cloudflare account is not the client's deployment account.
