@@ -45,6 +45,47 @@ export type Database = {
         }
         Relationships: []
       }
+      order_status_events: {
+        Row: {
+          created_at: string
+          event_at: string
+          event_description: string
+          event_type: string
+          from_status: string | null
+          id: string
+          order_id: string
+          to_status: string
+        }
+        Insert: {
+          created_at?: string
+          event_at?: string
+          event_description?: string
+          event_type: string
+          from_status?: string | null
+          id?: string
+          order_id: string
+          to_status: string
+        }
+        Update: {
+          created_at?: string
+          event_at?: string
+          event_description?: string
+          event_type?: string
+          from_status?: string | null
+          id?: string
+          order_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_status_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cashfree_gateway_events: {
         Row: {
           amount_paise: number | null
@@ -1678,6 +1719,10 @@ export type Database = {
         Returns: Json
       }
       admin_issue_invoice: { Args: { p_order_id: string }; Returns: Json }
+      admin_reorder_product_media: {
+        Args: { p_media_ids: string[]; p_product_id: string }
+        Returns: undefined
+      }
       admin_review_payment: {
         Args: { p_approved: boolean; p_payment_id: string; p_reason?: string }
         Returns: Json

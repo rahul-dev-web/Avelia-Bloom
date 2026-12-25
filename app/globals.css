@@ -910,3 +910,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
     transition-duration: 0.01ms;
   }
 }
+
+
+/* Accessible focus treatment for form controls, including keyboard-only focus. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--espresso);
+  outline-offset: 2px;
+}

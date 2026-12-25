@@ -31,6 +31,8 @@ jobs:
 
       - name: Test application security guardrails
         run: npm run test:security
+      - name: Test persisted order timeline labels
+        run: npm run test:orders
 
       - name: Run project verification
         run: npm run verify

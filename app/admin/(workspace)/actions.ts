@@ -123,12 +123,36 @@ export async function updateProduct(formData: FormData) {
   redirect("/admin/products?saved=product-updated");
 }
 
+type MediaReadiness = { variant_id: string | null; media_kind: string; alt_text: string };
+type VariantReadiness = { id: string; price_paise: number | null };
+
+function hasPublishReadyMedia(variants: VariantReadiness[], media: MediaReadiness[]) {
+  return variants.length > 0 && variants.every((variant) =>
+    Number(variant.price_paise) > 0 && media.some((image) =>
+      image.media_kind === "front" && image.alt_text.trim().length >= 3 &&
+      (image.variant_id === null || image.variant_id === variant.id)
+    )
+  );
+}
+
+async function getProductReadiness(supabase: Awaited<ReturnType<typeof requireStoreAdmin>>["supabase"], productId: string) {
+  const [{ data: variants, error: variantsError }, { data: media, error: mediaError }] = await Promise.all([
+    supabase.from("product_variants").select("id,price_paise").eq("product_id", productId).eq("is_active", true),
+    supabase.from("product_media").select("variant_id,media_kind,alt_text").eq("product_id", productId),
+  ]);
+  if (variantsError || mediaError) return false;
+  return hasPublishReadyMedia((variants ?? []) as VariantReadiness[], (media ?? []) as MediaReadiness[]);
+}
+
 export async function setProductStatus(formData: FormData) {
   const { supabase } = await requireStoreAdmin();
   const id = field(formData, "productId");
   const status = field(formData, "status");
   if (!/^[0-9a-f-]{36}$/i.test(id) || !["draft", "active", "archived"].includes(status)) {
     redirect("/admin/products?error=product-status");
+  }
+  if (status === "active" && !(await getProductReadiness(supabase, id))) {
+    redirect("/admin/products?error=product-readiness");
   }
   const { error } = await supabase.from("store_products")
     .update({ publication_status: status as "draft" | "active" | "archived" }).eq("id", id);
@@ -171,6 +195,12 @@ export async function createVariant(formData: FormData) {
     compareAtPricePaise === undefined
   ) redirect("/admin/products?error=variant-input");
 
+  const { data: targetProduct } = await supabase.from("store_products")
+    .select("publication_status").eq("id", productId).maybeSingle();
+  if (!targetProduct || targetProduct.publication_status === "active") {
+    redirect("/admin/products?error=variant-active-product");
+  }
+
   const { error } = await supabase.from("product_variants").insert({
     product_id: productId, label, sku: sku || null, colour: colour || null,
     design: design || null, price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
@@ -211,6 +241,16 @@ export async function updateVariant(formData: FormData) {
       pricePaise === undefined || compareAtPricePaise === undefined) {
     redirect("/admin/products?error=variant-input");
   }
+  const { data: ownerVariant } = await supabase.from("product_variants")
+    .select("product_id").eq("id", id).maybeSingle();
+  if (!ownerVariant) redirect("/admin/products?error=variant-input");
+  const { data: ownerProduct } = await supabase.from("store_products")
+    .select("publication_status").eq("id", ownerVariant.product_id).maybeSingle();
+  if (!ownerProduct) redirect("/admin/products?error=variant-input");
+  if (ownerProduct.publication_status === "active" && (pricePaise === null || pricePaise === undefined || pricePaise <= 0)) {
+    redirect("/admin/products?error=variant-input");
+  }
+
   const { error } = await supabase.from("product_variants").update({
     label, sku: sku || null, colour: colour || null, design: design || null,
     price_paise: pricePaise, compare_at_price_paise: compareAtPricePaise,
@@ -239,6 +279,14 @@ export async function uploadProductMedia(formData: FormData) {
     !["front", "back", "detail", "lifestyle", "other"].includes(mediaKind)
   ) redirect("/admin/products?error=media-input");
 
+  if (variantId) {
+    const { data: variant } = await supabase.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).maybeSingle();
+    if (!variant) redirect("/admin/products?error=media-input");
+  }
+
+  const { data: lastMedia } = await supabase.from("product_media").select("sort_order")
+    .eq("product_id", productId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
   const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
   const storagePath = productId + "/" + randomUUID() + "." + extension;
   const upload = await supabase.storage.from("product-media").upload(storagePath, file, {
@@ -249,6 +297,7 @@ export async function uploadProductMedia(formData: FormData) {
   const { error } = await supabase.from("product_media").insert({
     product_id: productId, variant_id: variantId, storage_path: storagePath,
     alt_text: altText, media_kind: mediaKind as "front" | "back" | "detail" | "lifestyle" | "other",
+    sort_order: (lastMedia?.sort_order ?? -1) + 1,
   });
   if (error) {
     await supabase.storage.from("product-media").remove([storagePath]);
@@ -259,6 +308,168 @@ export async function uploadProductMedia(formData: FormData) {
   revalidatePath("/shop");
   redirect("/admin/products?saved=media");
 }
+
+export async function updateProductMedia(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const variantId = field(formData, "variantId") || null;
+  const altText = field(formData, "altText");
+  const mediaKind = field(formData, "mediaKind");
+  if (!/^[0-9a-f-]{36}$/i.test(productId) || !/^[0-9a-f-]{36}$/i.test(mediaId) ||
+      (variantId && !/^[0-9a-f-]{36}$/i.test(variantId)) ||
+      altText.length < 3 || altText.length > 200 ||
+      !["front", "back", "detail", "lifestyle", "other"].includes(mediaKind)) {
+    redirect("/admin/products?error=media-input");
+  }
+
+  const [{ data: product }, { data: rows }, { data: variants }] = await Promise.all([
+    supabase.from("store_products").select("publication_status").eq("id", productId).maybeSingle(),
+    supabase.from("product_media").select("id,variant_id,media_kind,alt_text").eq("product_id", productId),
+    supabase.from("product_variants").select("id,price_paise").eq("product_id", productId).eq("is_active", true),
+  ]);
+  if (!product || !rows?.some((row) => row.id === mediaId)) redirect("/admin/products?error=media-update");
+  if (variantId) {
+    const { data: variant } = await supabase.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).maybeSingle();
+    if (!variant) redirect("/admin/products?error=media-input");
+  }
+
+  const nextRows = rows!.map((row) => row.id === mediaId
+    ? { ...row, variant_id: variantId, alt_text: altText, media_kind: mediaKind }
+    : row);
+  if (product.publication_status === "active" &&
+      !hasPublishReadyMedia((variants ?? []) as VariantReadiness[], nextRows as MediaReadiness[])) {
+    redirect("/admin/products?error=media-readiness");
+  }
+
+  const { error } = await supabase.from("product_media").update({
+    variant_id: variantId, alt_text: altText,
+    media_kind: mediaKind as "front" | "back" | "detail" | "lifestyle" | "other",
+  }).eq("id", mediaId).eq("product_id", productId);
+  if (error) redirect("/admin/products?error=media-update");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=media-updated");
+}
+
+export async function reorderProductMedia(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const direction = field(formData, "direction");
+  if (!/^[0-9a-f-]{36}$/i.test(productId) || !/^[0-9a-f-]{36}$/i.test(mediaId) ||
+      !["up", "down"].includes(direction)) redirect("/admin/products?error=media-update");
+
+  const { data: media, error } = await supabase.from("product_media")
+    .select("id,sort_order,created_at").eq("product_id", productId)
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true }).order("id", { ascending: true });
+  if (error || !media) redirect("/admin/products?error=media-update");
+  const orderedIds = media.map((item) => item.id);
+  const index = orderedIds.indexOf(mediaId);
+  const nextIndex = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || nextIndex < 0 || nextIndex >= orderedIds.length) redirect("/admin/products?error=media-update");
+  [orderedIds[index], orderedIds[nextIndex]] = [orderedIds[nextIndex], orderedIds[index]];
+
+  const { error: reorderError } = await supabase.rpc("admin_reorder_product_media", {
+    p_product_id: productId, p_media_ids: orderedIds,
+  });
+  if (reorderError) redirect("/admin/products?error=media-update");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=media-updated");
+}
+
+export async function replaceProductMedia(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const file = formData.get("file");
+  if (!/^[0-9a-f-]{36}$/i.test(productId) || !/^[0-9a-f-]{36}$/i.test(mediaId) ||
+      !(file instanceof File) || file.size < 1 || file.size > 10 * 1024 * 1024 ||
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    redirect("/admin/products?error=media-input");
+  }
+
+  const { data: existing } = await supabase.from("product_media")
+    .select("storage_path").eq("id", mediaId).eq("product_id", productId).maybeSingle();
+  if (!existing) redirect("/admin/products?error=media-replace");
+
+  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const nextPath = productId + "/" + randomUUID() + "." + extension;
+  const upload = await supabase.storage.from("product-media").upload(nextPath, file, {
+    contentType: file.type, upsert: false, cacheControl: "31536000",
+  });
+  if (upload.error) redirect("/admin/products?error=media-upload");
+
+  const { error } = await supabase.from("product_media")
+    .update({ storage_path: nextPath }).eq("id", mediaId).eq("product_id", productId);
+  if (error) {
+    await supabase.storage.from("product-media").remove([nextPath]);
+    redirect("/admin/products?error=media-replace");
+  }
+
+  const { data: otherReferences, error: referencesError } = await supabase.from("product_media").select("id")
+    .eq("storage_path", existing.storage_path).neq("id", mediaId).limit(1);
+  if (referencesError) {
+    revalidatePath("/admin/products");
+    redirect("/admin/products?saved=media-replaced&error=media-cleanup");
+  }
+  if (!otherReferences?.length) {
+    const { error: cleanupError } = await supabase.storage.from("product-media").remove([existing.storage_path]);
+    if (cleanupError) {
+      revalidatePath("/admin/products");
+      redirect("/admin/products?saved=media-replaced&error=media-cleanup");
+    }
+  }
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=media-replaced");
+}
+
+export async function deleteProductMedia(formData: FormData) {
+  const { supabase } = await requireStoreAdmin();
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  if (!/^[0-9a-f-]{36}$/i.test(productId) || !/^[0-9a-f-]{36}$/i.test(mediaId)) {
+    redirect("/admin/products?error=media-delete");
+  }
+
+  const [{ data: product }, { data: rows }, { data: variants }] = await Promise.all([
+    supabase.from("store_products").select("publication_status").eq("id", productId).maybeSingle(),
+    supabase.from("product_media").select("id,storage_path,variant_id,media_kind,alt_text").eq("product_id", productId),
+    supabase.from("product_variants").select("id,price_paise").eq("product_id", productId).eq("is_active", true),
+  ]);
+  const current = rows?.find((row) => row.id === mediaId);
+  if (!product || !current) redirect("/admin/products?error=media-delete");
+  const remaining = rows!.filter((row) => row.id !== mediaId);
+  if (product.publication_status === "active" &&
+      !hasPublishReadyMedia((variants ?? []) as VariantReadiness[], remaining as MediaReadiness[])) {
+    redirect("/admin/products?error=media-delete-blocked");
+  }
+
+  const { error } = await supabase.from("product_media").delete()
+    .eq("id", mediaId).eq("product_id", productId);
+  if (error) redirect("/admin/products?error=media-delete");
+
+  const { data: otherReferences, error: referencesError } = await supabase.from("product_media").select("id")
+    .eq("storage_path", current.storage_path).limit(1);
+  if (referencesError) {
+    revalidatePath("/admin/products");
+    revalidatePath("/shop");
+    redirect("/admin/products?saved=media-deleted&error=media-cleanup");
+  }
+  if (!otherReferences?.length) {
+    const { error: cleanupError } = await supabase.storage.from("product-media").remove([current.storage_path]);
+    revalidatePath("/admin/products");
+    revalidatePath("/shop");
+    if (cleanupError) redirect("/admin/products?saved=media-deleted&error=media-cleanup");
+  }
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  redirect("/admin/products?saved=media-deleted");
+}
+
 
 export async function adjustInventory(formData: FormData) {
   const { supabase } = await requireStoreAdmin();

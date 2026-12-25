@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PublicOrderStatus } from "../lib/orders/read-status";
 import { RazorpayPayButton } from "./razorpay-pay-button";
+import { getOrderTimelineTitle } from "../lib/orders/order-timeline.mjs";
 import styles from "./order-status.module.css";
 
 export function OrderStatusView({ token, order }: { token: string; order: PublicOrderStatus }) {
@@ -12,6 +13,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
   const [message, setMessage] = useState("");
   const [reviewRequired, setReviewRequired] = useState(order.gateway_review_required);
   const [gatewayPaymentStatus, setGatewayPaymentStatus] = useState<string | null>(order.razorpay_payment_status);
+  const [orderTimeline, setOrderTimeline] = useState(order.order_timeline);
   const [checking, setChecking] = useState(false);
   const checkingRef = useRef(false);
 
@@ -39,6 +41,26 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
       if (typeof body.orderStatus === "string") setOrderStatus(body.orderStatus);
       setReviewRequired(body.reviewRequired === true);
       if (body.gatewayPaymentStatus !== undefined) setGatewayPaymentStatus(body.gatewayPaymentStatus);
+      const timelineResponse = await fetch("/api/order/" + encodeURIComponent(token), { cache: "no-store" });
+      if (timelineResponse.ok) {
+        const timelineBody = await timelineResponse.json() as { order_timeline?: unknown };
+        if (Array.isArray(timelineBody.order_timeline)) {
+          const freshTimeline = timelineBody.order_timeline.flatMap((entry) => {
+            if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return [];
+            const event = entry as Record<string, unknown>;
+            if (typeof event.type !== "string" || typeof event.to_status !== "string" ||
+                typeof event.description !== "string" || typeof event.at !== "string") return [];
+            return [{
+              type: event.type,
+              from_status: typeof event.from_status === "string" ? event.from_status : null,
+              to_status: event.to_status,
+              description: event.description,
+              at: event.at,
+            }];
+          });
+          setOrderTimeline(freshTimeline);
+        }
+      }
       setMessage(body.message ?? "Payment status refreshed.");
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Payment status could not be refreshed.");
@@ -65,8 +87,8 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           <p>Created {new Date(order.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
         </div>
         <section className={styles.card}>
-          <div className={styles.statusRow}><span>Order status</span><strong>{orderStatus.replaceAll("_", " ")}</strong></div>
-          <div className={styles.statusRow}><span>Payment status</span><strong>{paymentStatus.replaceAll("_", " ")}</strong></div>
+          <div className={styles.statusRow}><span>Order status</span><strong aria-live="polite">{orderStatus.replaceAll("_", " ")}</strong></div>
+          <div className={styles.statusRow}><span>Payment status</span><strong aria-live="polite">{paymentStatus.replaceAll("_", " ")}</strong></div>
           <div className={styles.statusRow}><span>{paymentStatus === "pending" ? "Amount to pay" : "Order total"}</span><strong>{order.currency} {(order.total_paise / 100).toFixed(2)}</strong></div>
 
           {paymentStatus === "pending" && !reviewRequired && gatewayPaymentStatus !== "authorized" ? (
@@ -109,11 +131,27 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           </section>
         ) : null}
 
-        <section className={styles.card}>
-          <h2>Shipment timeline</h2>
+        <section className={styles.card} aria-labelledby="order-progress-heading">
+          <h2 id="order-progress-heading">Order timeline</h2>
+          {orderTimeline.length ? <ol className={styles.timeline} aria-label="Recorded order events">
+            {orderTimeline.map((event, index) => {
+              const title = getOrderTimelineTitle(event.type, event.to_status);
+              if (!title) return null;
+              return (
+                <li className={styles.timelineEvent} key={event.type + event.at + index}>
+                  <strong>{title}</strong>
+                  <span>{event.description}</span>
+                  <time dateTime={event.at}>{new Date(event.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</time>
+                </li>
+              );
+            })}
+          </ol> : <p className={styles.note}>Order activity will appear here as the store records updates.</p>}
+        </section>
+        <section className={styles.card} aria-labelledby="shipment-timeline-heading">
+          <h2 id="shipment-timeline-heading">Shipment timeline</h2>
           {!order.shipments.length ? <p className={styles.note}>Shipment details will appear after a paid order is processed and a carrier event is recorded.</p> : null}
           {order.shipments.map((shipment, index) => (
-            <div className={styles.shipment} key={shipment.carrier + "-" + index}>
+            <article className={styles.shipment} key={shipment.carrier + "-" + index}>
               <div className={styles.statusRow}><span>{shipment.carrier}</span><strong>{shipment.shipment_status.replaceAll("_", " ")}</strong></div>
               {shipment.awb ? <p className={styles.shipmentAwb}>AWB: <strong>{shipment.awb}</strong>{shipment.tracking_url ? <> · <a href={shipment.tracking_url} target="_blank" rel="noopener noreferrer">Track with Delhivery</a></> : null}</p> : null}
               {shipment.events.map((event, eventIndex) => (
@@ -123,7 +161,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
                   <time>{new Date(event.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</time>
                 </div>
               ))}
-            </div>
+            </article>
           ))}
         </section>
         <p className={styles.note}>This link reveals limited order and shipment status only. Keep it private. It does not show your name, phone number, address or payment credentials.</p>

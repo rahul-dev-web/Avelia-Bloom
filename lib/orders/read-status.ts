@@ -11,6 +11,7 @@ export type PublicOrderStatus = {
   total_paise: number;
   currency: string;
   created_at: string;
+  order_timeline: Array<{ type: string; from_status: string | null; to_status: string; description: string; at: string }>;
   shipments: Array<{
     carrier: string;
     shipment_status: string;
@@ -30,6 +31,19 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
   if (typeof value.order_number !== "string" || typeof value.order_status !== "string" ||
       typeof value.payment_status !== "string" || typeof value.total_paise !== "number" ||
       typeof value.currency !== "string" || typeof value.created_at !== "string") return null;
+  const orderTimeline = Array.isArray(value.order_timeline) ? value.order_timeline.flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return [];
+    const event = entry as Record<string, unknown>;
+    if (typeof event.type !== "string" || typeof event.to_status !== "string" ||
+        typeof event.description !== "string" || typeof event.at !== "string") return [];
+    return [{
+      type: event.type,
+      from_status: typeof event.from_status === "string" ? event.from_status : null,
+      to_status: event.to_status,
+      description: event.description,
+      at: event.at,
+    }];
+  }) : [];
   const shipments = Array.isArray(value.shipments) ? value.shipments.flatMap((entry) => {
     if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return [];
     const shipment = entry as Record<string, unknown>;
@@ -57,6 +71,7 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
     total_paise: value.total_paise,
     currency: value.currency,
     created_at: value.created_at,
+    order_timeline: orderTimeline,
     shipments,
   };
 }

@@ -3,24 +3,24 @@ import Image from "next/image";
 import { AdminWorkspaceShell } from "../../../../components/admin/admin-workspace-shell";
 import styles from "../../../../components/admin/admin-data.module.css";
 import { requireStoreAdmin } from "../../../../lib/auth/admin";
-import { createProduct, updateProduct, setProductStatus, createVariant, updateVariant, uploadProductMedia, assignProductCollection } from "../actions";
+import { createProduct, updateProduct, setProductStatus, createVariant, updateVariant, uploadProductMedia, assignProductCollection, updateProductMedia, reorderProductMedia, replaceProductMedia, deleteProductMedia } from "../actions";
 
 export const metadata: Metadata = { title: "Products", robots: { index: false, follow: false } };
 type SearchParams = Promise<{ saved?: string; error?: string }>;
-const savedText: Record<string,string> = { product:"Draft product created.", "product-updated":"Product details saved.", status:"Publication status updated.", variant:"Variant created.", "variant-updated":"Variant details saved.", media:"Product image uploaded.", collection:"Collection placement saved." };
-const errorText: Record<string,string> = { "product-input":"Check the product name and slug.", "product-save":"Product could not be saved. Check for a duplicate slug.", "product-status":"Publication status could not be changed.", "variant-input":"Check the variant details and paise values.", "variant-save":"Variant could not be saved. SKU values must be unique.", "media-input":"Choose a JPEG, PNG or WebP image under 10 MB and add alt text.", "media-upload":"Image upload failed.", "media-save":"Image metadata could not be saved.", "collection-input":"Choose a valid product and collection.", "collection-save":"Collection placement could not be saved." };
+const savedText: Record<string,string> = { product:"Draft product created.", "product-updated":"Product details saved.", status:"Publication status updated.", variant:"Variant created.", "variant-updated":"Variant details saved.", media:"Product image uploaded.", "media-updated":"Image details saved.", "media-replaced":"Product image replaced.", "media-deleted":"Product image removed.", collection:"Collection placement saved." };
+const errorText: Record<string,string> = { "product-input":"Check the product name and slug.", "product-save":"Product could not be saved. Check for a duplicate slug.", "product-status":"Publication status could not be changed.", "variant-input":"Check the variant details and paise values.", "variant-active-product":"Move this product to Draft before adding a variant; add its price and image, then publish it again.", "variant-save":"Variant could not be saved. SKU values must be unique.", "media-input":"Choose a JPEG, PNG or WebP image under 10 MB and add alt text.", "media-upload":"Image upload failed.", "media-save":"Image metadata could not be saved.", "media-cleanup":"The image change was saved, but the old storage file could not be cleaned up. Admin cleanup is required.", "media-update":"Image details could not be saved.", "media-replace":"The image could not be replaced.", "media-delete":"The image could not be removed.", "media-delete-blocked":"This image is required by an active variant. Add or assign another Front image before removing it.", "media-readiness":"This change would leave an active variant without a valid Front image.", "product-readiness":"Product cannot be published yet. Every active variant needs a positive price and a shared or variant-specific Front image with alt text.", "collection-input":"Choose a valid product and collection.", "collection-save":"Collection placement could not be saved." };
 
 export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
   const { supabase } = await requireStoreAdmin();
   const params = await searchParams;
   const [{ data: products }, { data: categories }] = await Promise.all([
-    supabase.from("store_products").select("id,slug,name,description,publication_status,created_at,product_variants(id,sku,label,colour,design,price_paise,compare_at_price_paise,inventory_quantity,inventory_mode,is_active,hsn_code,gst_rate,cess_rate,price_tax_mode,uqc_code),product_media(id,storage_path,alt_text,media_kind)").order("created_at", { ascending: false }),
+    supabase.from("store_products").select("id,slug,name,description,publication_status,created_at,product_variants(id,sku,label,colour,design,price_paise,compare_at_price_paise,inventory_quantity,inventory_mode,is_active,hsn_code,gst_rate,cess_rate,price_tax_mode,uqc_code),product_media(id,storage_path,alt_text,media_kind,variant_id,sort_order,created_at)").order("created_at", { ascending: false }),
     supabase.from("store_categories").select("id,slug,title,category_kind").eq("is_active", true).order("sort_order"),
   ]);
 
   const productRows = (products ?? []).map((product) => ({
     ...product,
-    product_media: product.product_media.map((media) => ({
+    product_media: [...product.product_media].sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at)).map((media) => ({
       ...media,
       publicUrl: supabase.storage.from("product-media").getPublicUrl(media.storage_path).data.publicUrl,
     })),
@@ -119,14 +119,60 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                 </details>
                 <hr className={styles.divider} />
                 <h4>Product gallery</h4>
+                <p className={styles.muted}>Reorder with the keyboard-accessible controls. Replace uploads a new image before switching the gallery record. Active products keep a required Front image for every active variant.</p>
                 {!product.product_media.length ? <p className={styles.empty}>No product images uploaded yet. Upload the front image first, then add back, detail and lifestyle views.</p> : null}
-                <div className={styles.mediaGrid}>
-                  {product.product_media.map((media) => (
-                    <a className={styles.mediaCard} href={media.publicUrl} target="_blank" rel="noreferrer" key={media.id}>
-                      <Image src={media.publicUrl} alt={media.alt_text} width={144} height={144} unoptimized className={styles.mediaThumb} />
-                      <span>{media.media_kind}</span>
-                      <small>{media.alt_text}</small>
-                    </a>
+                <div className={styles.mediaGrid} aria-label={`Product images for ${product.name}`}>
+                  {product.product_media.map((media, index) => (
+                    <article className={styles.mediaCard} key={media.id}>
+                      <a className={styles.mediaPreview} href={media.publicUrl} target="_blank" rel="noreferrer" aria-label={`Open image ${index + 1} for ${product.name}`}>
+                        <Image src={media.publicUrl} alt={media.alt_text} width={144} height={144} unoptimized className={styles.mediaThumb} />
+                      </a>
+                      <span>{media.media_kind} · {index + 1} of {product.product_media.length}</span>
+                      <form action={updateProductMedia} className={styles.mediaForm}>
+                        <input type="hidden" name="productId" value={product.id} />
+                        <input type="hidden" name="mediaId" value={media.id} />
+                        <label className={styles.field}>Alt text
+                          <input name="altText" defaultValue={media.alt_text} minLength={3} maxLength={200} required />
+                        </label>
+                        <label className={styles.field}>Image type
+                          <select name="mediaKind" defaultValue={media.media_kind}>
+                            <option value="front">Front</option><option value="back">Back</option><option value="detail">Detail</option><option value="lifestyle">Lifestyle</option><option value="other">Other</option>
+                          </select>
+                        </label>
+                        <label className={styles.field}>Variant association
+                          <select name="variantId" defaultValue={media.variant_id ?? ""}>
+                            <option value="">Shared image / entire product</option>
+                            {product.product_variants.map((variant) => <option value={variant.id} key={variant.id}>{variant.label}</option>)}
+                          </select>
+                        </label>
+                        <button className={styles.buttonLight} type="submit">Save image details</button>
+                      </form>
+                      <div className={styles.row}>
+                        <form action={reorderProductMedia}>
+                          <input type="hidden" name="productId" value={product.id} />
+                          <input type="hidden" name="mediaId" value={media.id} />
+                          <button className={styles.buttonLight} name="direction" value="up" type="submit" disabled={index === 0} aria-label={`Move image ${index + 1} earlier`}>Move up</button>
+                        </form>
+                        <form action={reorderProductMedia}>
+                          <input type="hidden" name="productId" value={product.id} />
+                          <input type="hidden" name="mediaId" value={media.id} />
+                          <button className={styles.buttonLight} name="direction" value="down" type="submit" disabled={index === product.product_media.length - 1} aria-label={`Move image ${index + 1} later`}>Move down</button>
+                        </form>
+                      </div>
+                      <form action={replaceProductMedia} encType="multipart/form-data" className={styles.mediaForm}>
+                        <input type="hidden" name="productId" value={product.id} />
+                        <input type="hidden" name="mediaId" value={media.id} />
+                        <label className={styles.field}>Replace file
+                          <input name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
+                        </label>
+                        <button className={styles.buttonLight} type="submit">Replace image</button>
+                      </form>
+                      <form action={deleteProductMedia}>
+                        <input type="hidden" name="productId" value={product.id} />
+                        <input type="hidden" name="mediaId" value={media.id} />
+                        <button className={styles.buttonLight} type="submit" aria-label={`Delete image ${index + 1} from ${product.name}`}>Delete image</button>
+                      </form>
+                    </article>
                   ))}
                 </div>
                 <form action={uploadProductMedia} encType="multipart/form-data" className={styles.form}>

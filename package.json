@@ -17,7 +17,8 @@
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "cf deploy --force",
-    "test:security": "node --test lib/auth/admin-role.test.mjs"
+    "test:security": "node --test lib/auth/admin-role.test.mjs",
+    "test:orders": "node --test lib/orders/order-timeline.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
