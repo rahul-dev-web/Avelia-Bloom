@@ -13,6 +13,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const product = (await getPublishedCatalogue()).find((item) => item.slug === slug);
   return product ? { title: product.name, description: product.description } : { title: "Product" };
 }
+export const dynamic = "force-dynamic";
+
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   const products = await getPublishedCatalogue();

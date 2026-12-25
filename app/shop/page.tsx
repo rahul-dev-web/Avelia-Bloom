@@ -6,6 +6,8 @@ import { SiteHeader } from "../../components/site-header";
 import { collectionDefinitions } from "../../lib/catalogue";
 import { getPublishedCatalogue } from "../../lib/catalogue-server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Shop All", description: "Explore the Avelia Bloom tote collection." };
 
 type ShopSearchParams = {

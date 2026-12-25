@@ -5,6 +5,8 @@ import { SiteHeader } from "../../components/site-header";
 import { CartPage } from "../../components/cart-page";
 import { getPublishedCatalogue } from "../../lib/catalogue-server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Your Bag",
   description: "Review the items in your Avelia Bloom bag.",

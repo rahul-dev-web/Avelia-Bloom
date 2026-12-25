@@ -31,6 +31,8 @@ export async function generateMetadata({ params }: CollectionPageProps): Promise
   const collection = getCollectionBySlug(slug);
   return collection ? { title: collection.title, description: collection.description } : { title: "Collection" };
 }
+export const dynamic = "force-dynamic";
+
 export default async function CollectionPage({ params, searchParams }: CollectionPageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const collection = getCollectionBySlug(slug);

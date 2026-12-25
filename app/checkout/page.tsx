@@ -5,6 +5,8 @@ import { SiteFooter } from "../../components/site-footer";
 import { SiteHeader } from "../../components/site-header";
 import { getPublishedCatalogue } from "../../lib/catalogue-server";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Guest Checkout",
   description: "Avelia Bloom guest checkout.",
