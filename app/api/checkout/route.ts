@@ -192,13 +192,6 @@ export async function POST(request: NextRequest) {
   }
 
   const result = isRecord(data) ? data : {};
-  const qrStoragePath = safeText(result.qr_storage_path, 500);
-  let qrUrl: string | null = null;
-  if (qrStoragePath.startsWith("upi/")) {
-    const { data: signed } = await supabase.storage.from("store-private").createSignedUrl(qrStoragePath, 90);
-    qrUrl = signed?.signedUrl ?? null;
-  }
-
   if (whatsappOptIn) {
     try {
       const { dispatchWhatsAppBatch } = await import("../../../lib/notifications/whatsapp");
@@ -225,10 +218,6 @@ export async function POST(request: NextRequest) {
     documentType: result.document_type ?? "payment_receipt",
     totalPaise: result.total_paise,
     currency: "INR",
-    paymentReference: result.payment_reference,
-    upiPayeeName: result.upi_payee_name,
-    upiId: result.upi_id,
-    upiQrUrl: qrUrl,
     trackingToken,
   }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

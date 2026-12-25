@@ -194,7 +194,7 @@ export type Database = {
       }
       inventory_movements: {
         Row: {
-          actor_user_id: string
+          actor_user_id: string | null
           created_at: string
           id: string
           quantity_after: number
@@ -205,7 +205,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          actor_user_id: string
+          actor_user_id?: string | null
           created_at?: string
           id?: string
           quantity_after: number
@@ -215,7 +215,7 @@ export type Database = {
           variant_id: string
         }
         Update: {
-          actor_user_id?: string
+          actor_user_id?: string | null
           created_at?: string
           id?: string
           quantity_after?: number
@@ -834,8 +834,20 @@ export type Database = {
       payments: {
         Row: {
           amount_paise: number
+          cashfree_cf_order_id: string | null
+          cashfree_idempotency_key: string
+          cashfree_last_checked_at: string | null
+          cashfree_mode: string | null
+          cashfree_order_id: string | null
+          cashfree_order_status: string | null
+          cashfree_paid_at: string | null
+          cashfree_payment_id: string | null
+          cashfree_payment_session_id: string | null
+          cashfree_payment_status: string | null
           created_at: string
           customer_utr: string | null
+          gateway_review_reason: string | null
+          gateway_review_required: boolean
           id: string
           method: string
           order_id: string
@@ -850,8 +862,20 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_paise: number
+          cashfree_cf_order_id?: string | null
+          cashfree_idempotency_key?: string
+          cashfree_last_checked_at?: string | null
+          cashfree_mode?: string | null
+          cashfree_order_id?: string | null
+          cashfree_order_status?: string | null
+          cashfree_paid_at?: string | null
+          cashfree_payment_id?: string | null
+          cashfree_payment_session_id?: string | null
+          cashfree_payment_status?: string | null
           created_at?: string
           customer_utr?: string | null
+          gateway_review_reason?: string | null
+          gateway_review_required?: boolean
           id?: string
           method?: string
           order_id: string
@@ -865,8 +889,20 @@ export type Database = {
         }
         Update: {
           amount_paise?: number
+          cashfree_cf_order_id?: string | null
+          cashfree_idempotency_key?: string
+          cashfree_last_checked_at?: string | null
+          cashfree_mode?: string | null
+          cashfree_order_id?: string | null
+          cashfree_order_status?: string | null
+          cashfree_paid_at?: string | null
+          cashfree_payment_id?: string | null
+          cashfree_payment_session_id?: string | null
+          cashfree_payment_status?: string | null
           created_at?: string
           customer_utr?: string | null
+          gateway_review_reason?: string | null
+          gateway_review_required?: boolean
           id?: string
           method?: string
           order_id?: string
@@ -1531,6 +1567,19 @@ export type Database = {
       admin_issue_invoice: { Args: { p_order_id: string }; Returns: Json }
       admin_review_payment: {
         Args: { p_approved: boolean; p_payment_id: string; p_reason?: string }
+        Returns: Json
+      }
+      confirm_cashfree_payment: {
+        Args: {
+          p_amount_paise: number
+          p_cashfree_order_id: string
+          p_cf_payment_id: string
+          p_currency: string
+          p_event_key: string
+          p_event_type: string
+          p_gateway_status: string
+          p_payload_sha256?: string | null
+        }
         Returns: Json
       }
       admin_transition_order: {

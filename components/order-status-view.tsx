@@ -1,57 +1,55 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PublicOrderStatus } from "../lib/orders/read-status";
+import { CashfreePayButton } from "./cashfree-pay-button";
 import styles from "./order-status.module.css";
 
 export function OrderStatusView({ token, order }: { token: string; order: PublicOrderStatus }) {
   const [paymentStatus, setPaymentStatus] = useState(order.payment_status);
-  const [utr, setUtr] = useState("");
+  const [orderStatus, setOrderStatus] = useState(order.order_status);
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [reviewRequired, setReviewRequired] = useState(order.gateway_review_required);
+  const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
 
-  async function submitProof(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setMessage("");
-    const formData = new FormData(event.currentTarget);
-    formData.set("trackingToken", token);
-    try {
-      const response = await fetch("/api/payment-proof", { method: "POST", body: formData });
-      if (!response.ok) throw new Error("Upload failed");
-      setMessage("Payment proof uploaded privately. It is visible only to the Avelia admin team.");
-      event.currentTarget.reset();
-    } catch {
-      setMessage("Payment proof could not be uploaded. Check the file type and 5 MB size limit.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitReference(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
+  const checkPaymentStatus = useCallback(async () => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
     setMessage("");
     try {
-      const response = await fetch("/api/payment-reference", {
+      const response = await fetch("/api/cashfree/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trackingToken: token, utr: utr.trim().toUpperCase() }),
+        body: JSON.stringify({ trackingToken: token }),
       });
-      const body = await response.json() as { error?: string; paymentStatus?: string };
-      if (!response.ok) throw new Error(body.error ?? "Reference could not be submitted.");
-      setPaymentStatus(body.paymentStatus ?? "submitted");
-      setMessage("UTR submitted for manual verification. Your order remains unpaid until Avelia verifies it.");
-      setUtr("");
-    } catch {
-      setMessage("UTR could not be submitted. Check the reference and try again.");
+      const body = await response.json() as {
+        paymentStatus?: string;
+        orderStatus?: string;
+        reviewRequired?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok) throw new Error(body.error ?? "Payment status could not be refreshed.");
+      if (typeof body.paymentStatus === "string") setPaymentStatus(body.paymentStatus);
+      if (typeof body.orderStatus === "string") setOrderStatus(body.orderStatus);
+      setReviewRequired(body.reviewRequired === true);
+      setMessage(body.message ?? "Payment status refreshed.");
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Payment status could not be refreshed.");
     } finally {
-      setBusy(false);
+      checkingRef.current = false;
+      setChecking(false);
     }
-  }
+  }, [token]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("cashfree_return") === "1") {
+      void checkPaymentStatus();
+    }
+  }, [checkPaymentStatus]);
 
   return (
     <main className={styles.page}>
@@ -62,41 +60,45 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           <p>Created {new Date(order.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
         </div>
         <section className={styles.card}>
-          <div className={styles.statusRow}><span>Order status</span><strong>{order.order_status.replaceAll("_", " ")}</strong></div>
+          <div className={styles.statusRow}><span>Order status</span><strong>{orderStatus.replaceAll("_", " ")}</strong></div>
           <div className={styles.statusRow}><span>Payment status</span><strong>{paymentStatus.replaceAll("_", " ")}</strong></div>
+
+          {paymentStatus === "pending" && !reviewRequired ? (
+            <div className={styles.form}>
+              <h2>Complete your payment</h2>
+              <p className={styles.note}>Use the secure Cashfree checkout. You will return to this page after the payment attempt.</p>
+              <CashfreePayButton trackingToken={token} />
+            </div>
+          ) : null}
+
           {paymentStatus === "pending" ? (
-            <form className={styles.form} onSubmit={submitReference}>
-              <h2>Submit UPI reference</h2>
-              <label>12-digit or bank-provided UTR / reference
-                <input value={utr} onChange={(event) => setUtr(event.target.value)} minLength={6} maxLength={40} pattern="[A-Za-z0-9-]{6,40}" required />
-              </label>
-              <button type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit for verification"}</button>
-              <p className={styles.note}>Submitting a UTR does not mark the order paid. An admin must verify it against the bank/UPI account.</p>
+            <div className={styles.form}>
+              <button type="button" onClick={() => void checkPaymentStatus()} disabled={checking}>
+                {checking ? "Checking with Cashfree…" : "Refresh payment status"}
+              </button>
+              {reviewRequired ? <p className={styles.message} role="alert">Cashfree reported a payment, but the order is held for store reconciliation. Do not pay again. Contact Avelia.</p> : null}
               {message ? <p className={styles.message} role="status">{message}</p> : null}
-            </form>
+            </div>
           ) : null}
-          {paymentStatus === "submitted" ? (
-            <>
-              <p className={styles.note} role="status">Your payment reference is waiting for manual verification. Do not pay again unless Avelia contacts you.</p>
-              <form className={styles.form} onSubmit={submitProof}>
-                <h2>Optional payment proof</h2>
-                <label>Receipt or payment screenshot (JPEG, PNG, WebP or PDF · max 5 MB)
-                  <input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
-                </label>
-                <button type="submit" disabled={busy}>{busy ? "Uploading securely…" : "Upload private proof"}</button>
-                {message ? <p className={styles.message} role="status">{message}</p> : null}
-              </form>
-            </>
+
+          {paymentStatus === "verified" ? (
+            <p className={styles.message} role="status">
+              {reviewRequired
+                ? "A payment was received, but the store needs to reconcile an additional or exceptional payment before fulfilment."
+                : "Payment has been verified automatically by Cashfree. Your order is now paid."}
+            </p>
           ) : null}
-          {paymentStatus === "rejected" ? <p className={styles.message} role="alert">The submitted payment was rejected and its inventory reservation was released. Contact Avelia before starting a new order.</p> : null}
+          {paymentStatus === "rejected" ? <p className={styles.message} role="alert">This payment attempt was rejected. Contact Avelia before starting another order.</p> : null}
         </section>
+
         {paymentStatus === "verified" ? (
           <section className={styles.card}>
             <h2>Payment receipt</h2>
             <p className={styles.note}>Your payment has been verified. Open the secure document page to view or download the receipt when it is ready.</p>
-            <Link href={`/order/${encodeURIComponent(token)}/invoice`} className={styles.back}>View payment receipt</Link>
+            <Link href={"/order/" + encodeURIComponent(token) + "/invoice"} className={styles.back}>View payment receipt</Link>
           </section>
         ) : null}
+
         <section className={styles.card}>
           <h2>Shipment timeline</h2>
           {!order.shipments.length ? <p className={styles.note}>Shipment details will appear after a paid order is processed and a carrier event is recorded.</p> : null}
@@ -114,7 +116,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
             </div>
           ))}
         </section>
-        <p className={styles.note}>This link reveals limited order and shipment status only. Keep it private. It does not show your name, phone number, address, UTR or payment proof.</p>
+        <p className={styles.note}>This link reveals limited order and shipment status only. Keep it private. It does not show your name, phone number, address or payment credentials.</p>
         <Link href="/shop" className={styles.back}>Return to Avelia Bloom</Link>
       </div>
     </main>

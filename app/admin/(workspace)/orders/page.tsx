@@ -15,7 +15,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const { supabase } = await requireStoreAdmin();
   const { data: orders } = await supabase.from("orders")
-    .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,payment_status,amount_paise,reference,customer_utr,proof_storage_path,created_at)")
+    .select("id,order_number,customer_name,customer_phone,customer_email,shipping_pincode,order_status,payment_status,subtotal_paise,shipping_paise,total_paise,created_at,order_items(id,product_name_snapshot,variant_label_snapshot,quantity,line_total_paise),payments(id,method,payment_status,amount_paise,reference,customer_utr,proof_storage_path,cashfree_order_id,cashfree_payment_id,cashfree_payment_status,gateway_review_required,gateway_review_reason,created_at)")
     .order("created_at", { ascending: false }).limit(50);
   const ordersWithProofs = await Promise.all((orders ?? []).map(async (order) => ({
     ...order,
@@ -29,10 +29,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <AdminWorkspaceShell activeSection="orders">
       <main className={styles.content}>
-        <section className={styles.intro}><p className="eyebrow">Customer purchases</p><h2>Orders</h2><p>Customer records remain private. Payment stays unpaid until an admin verifies the actual bank/UPI receipt. State changes and payment decisions are audited.</p></section>
+        <section className={styles.intro}><p className="eyebrow">Customer purchases</p><h2>Orders</h2><p>Customer records remain private. Cashfree payments are confirmed by signed webhooks and server-side status checks. Orders are marked paid only after provider verification and inventory reconciliation.</p></section>
         {params.error === "payment-stock-unavailable" ? <p role="alert" className={styles.alert}>Payment approval was stopped because stock is no longer available. Confirm the funds received and arrange an owner-approved refund or stock exception; do not repeatedly retry approval.</p> : null}
         {params.error === "payment-review" ? <p role="alert" className={styles.alert}>Payment review failed. Check the payment and reservation state before retrying.</p> : null}
-        {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and a verified payment profile.</p> : null}
+        {!orders?.length ? <p className={styles.empty}>No orders have been placed. Checkout requires active owner-approved shipping rules and server-side Cashfree credentials.</p> : null}
         <div className={styles.list}>
           {ordersWithProofs.map((order) => (
             <article className={styles.panel} key={order.id}>
@@ -49,12 +49,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <button className={styles.buttonLight} type="submit">Apply transition</button>
               </form>
               <hr className={styles.divider} />
-              <h4>Manual UPI payment</h4>
+              <h4>Payment gateway</h4>
               {!order.payments.length ? <p className={styles.muted}>No payment record is attached.</p> : order.payments.map((payment) => (
                 <div className={styles.subcard} key={payment.id}>
-                  <p>{payment.payment_status} · ₹{(payment.amount_paise/100).toFixed(2)} · server reference {payment.reference ?? "pending"} · customer UTR {payment.customer_utr ?? "not submitted"}</p>
-                  {payment.proofUrl ? <p><a href={payment.proofUrl} target="_blank" rel="noreferrer">Open private payment proof (90-second link)</a></p> : null}
-                  {payment.payment_status === "submitted" ? <form action={reviewPayment} className={styles.form}>
+                  <p>{payment.method === "payment_gateway" ? "Cashfree" : "Legacy manual UPI"} · {payment.payment_status} · ₹{(payment.amount_paise/100).toFixed(2)}</p>
+                  {payment.method === "payment_gateway" ? <p className={styles.muted}>Cashfree order: {payment.cashfree_order_id ?? "not created"} · payment attempt: {payment.cashfree_payment_id ?? payment.cashfree_payment_status ?? "not attempted"}</p> : <p className={styles.muted}>Server reference {payment.reference ?? "pending"} · customer UTR {payment.customer_utr ?? "not submitted"}</p>}
+                  {payment.gateway_review_required ? <p role="alert" className={styles.alert}>Cashfree reports a successful/exceptional payment that requires owner reconciliation: {payment.gateway_review_reason ?? "Review provider event and decide fulfilment or refund."}</p> : null}
+                  {payment.method === "upi_manual" && payment.proofUrl ? <p><a href={payment.proofUrl} target="_blank" rel="noreferrer">Open private payment proof (90-second link)</a></p> : null}
+                  {payment.method === "upi_manual" && payment.payment_status === "submitted" ? <form action={reviewPayment} className={styles.form}>
                     <input type="hidden" name="paymentId" value={payment.id} />
                     <label className={styles.field}>Reason (optional)<input name="reason" maxLength={240} /></label>
                     <div className={styles.row}><button className={styles.button} name="decision" value="approve" type="submit">Verify payment</button><button className={styles.buttonLight} name="decision" value="reject" type="submit">Reject</button></div>

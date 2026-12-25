@@ -6,6 +6,7 @@ export type PublicOrderStatus = {
   order_number: string;
   order_status: string;
   payment_status: string;
+  gateway_review_required: boolean;
   created_at: string;
   shipments: Array<{
     carrier: string;
@@ -47,6 +48,7 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
     order_number: value.order_number,
     order_status: value.order_status,
     payment_status: value.payment_status,
+    gateway_review_required: value.gateway_review_required === true,
     created_at: value.created_at,
     shipments,
   };
