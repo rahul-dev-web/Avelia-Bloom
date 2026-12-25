@@ -97,6 +97,7 @@ function checkoutError(code: string | undefined, fallback: string) {
 
 export function CheckoutPage() {
   const { lines, isReady, products, removeItem } = useCart();
+  const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<CheckoutResult | null>(null);
@@ -131,6 +132,13 @@ export function CheckoutPage() {
         city: String(formData.get("city") ?? ""),
         state: INDIAN_STATES.find((item) => item.code === String(formData.get("stateCode") ?? ""))?.name ?? "",
         pincode: String(formData.get("pincode") ?? ""),
+      },
+      billingAddress: billingSameAsShipping ? null : {
+        line1: String(formData.get("billingAddressLine1") ?? ""),
+        line2: String(formData.get("billingAddressLine2") ?? ""),
+        city: String(formData.get("billingCity") ?? ""),
+        state: INDIAN_STATES.find((item) => item.code === String(formData.get("billingStateCode") ?? ""))?.name ?? "",
+        pincode: String(formData.get("billingPincode") ?? ""),
       },
       customerNote: String(formData.get("deliveryNotes") ?? ""),
       whatsappOptIn: formData.get("whatsappConsent") === "on",
@@ -220,6 +228,15 @@ export function CheckoutPage() {
                   <label className={styles.field + " " + styles.fieldWide}>Address line 2 (optional)<input autoComplete="address-line2" name="addressLine2" maxLength={160} /></label>
                   <label className={styles.field}>City<input autoComplete="address-level2" name="city" minLength={2} maxLength={80} required /></label>
                   <label className={styles.field}>State / Union Territory<select name="stateCode" autoComplete="address-level1" defaultValue="" required><option value="" disabled>Select delivery state</option>{INDIAN_STATES.map((item)=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+                  <label className={styles.consent + " " + styles.fieldWide}><input type="checkbox" checked={billingSameAsShipping} onChange={(event)=>setBillingSameAsShipping(event.target.checked)} /> <span>Billing address is same as shipping address</span></label>
+                  {!billingSameAsShipping ? <>
+                    <h3 className={styles.fieldWide}>Billing address for invoice</h3>
+                    <label className={styles.field + " " + styles.fieldWide}>Billing address line 1<input name="billingAddressLine1" minLength={4} maxLength={160} required /></label>
+                    <label className={styles.field + " " + styles.fieldWide}>Billing address line 2 (optional)<input name="billingAddressLine2" maxLength={160} /></label>
+                    <label className={styles.field}>Billing city<input name="billingCity" minLength={2} maxLength={80} required /></label>
+                    <label className={styles.field}>Billing PIN<input name="billingPincode" inputMode="numeric" pattern="[1-9][0-9]{5}" minLength={6} maxLength={6} required /></label>
+                    <label className={styles.field + " " + styles.fieldWide}>Billing state<select name="billingStateCode" defaultValue="" required><option value="" disabled>Select billing state</option>{INDIAN_STATES.map((item)=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+                  </> : null}
                   <label className={styles.field + " " + styles.fieldWide}>Delivery notes (optional)<textarea name="deliveryNotes" maxLength={500} /></label>
                   <label className={styles.consent}><input type="checkbox" name="whatsappConsent" /> <span>Send me WhatsApp updates about this order (order received, payment confirmation and shipping). No promotional messages. Reply STOP any time to opt out.</span></label>
                 </fieldset>
