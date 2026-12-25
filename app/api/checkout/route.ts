@@ -1,4 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import {
+  getTrustedCloudflareClientAddress,
+  isCheckoutRequestBodyTooLarge,
+} from "../../../lib/security/cloudflare-client-ip.mjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "../../../lib/supabase/service";
 import { getRazorpayConfig } from "../../../lib/payments/razorpay";
@@ -29,8 +33,13 @@ function failure(message: string, status: number, code: string) {
 }
 
 export async function POST(request: NextRequest) {
+  if (isCheckoutRequestBodyTooLarge(request.headers)) {
+    return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
+  }
   const rawBody = await request.text();
-  if (rawBody.length > 32_000) return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
+  if (isCheckoutRequestBodyTooLarge(request.headers, rawBody)) {
+    return failure("Checkout request is too large.", 413, "REQUEST_TOO_LARGE");
+  }
 
   let body: CheckoutBody;
   try {
@@ -137,10 +146,9 @@ export async function POST(request: NextRequest) {
   const orderSuffix = randomBytes(4).toString("hex").toUpperCase();
   const orderNumber = `AVB-${Date.now().toString(36).toUpperCase()}-${orderSuffix}`;
   const paymentReference = `AVB-${randomBytes(10).toString("hex").toUpperCase()}`;
-  const sourceAddress = request.headers.get("x-vercel-forwarded-for") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("cf-connecting-ip") ?? "unknown";
-  const rateKeyHash = hash(sourceAddress || "unknown");
+  // Production ingress is this Cloudflare Worker. Do not trust caller-controlled forwarding headers.
+  const sourceAddress = getTrustedCloudflareClientAddress(request.headers);
+  const rateKeyHash = hash(sourceAddress);
 
   const { data, error } = await supabase.rpc("create_checkout_order_gst", {
     p_idempotency_key: idempotencyKey,
