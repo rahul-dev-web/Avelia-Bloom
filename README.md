@@ -162,3 +162,14 @@ Do not treat a successful workers.dev deployment or passing CI as proof that pay
 
 - Variant prices in Owner Products are entered as INR rupees (e.g. `499.00`); server actions convert to integer paise for database storage. The primary product photo can be uploaded during draft creation; additional gallery images and variant-specific associations are available on each product record.
 - Admin callback now persists Supabase SSR session cookies on its redirect and explains the PKCE same-browser requirement. Confirm client Cloudflare deployment includes commit `914771d` or later before testing the changes.
+
+
+## Phase 13 — GST Tax Invoice foundation (25 December 2026)
+
+The project now contains a configurable GST Tax Invoice / Bill of Supply foundation, including seller registration settings, product HSN/GST classification, separate billing and delivery addresses, server-side tax calculation, order tax snapshots, FY-wise document numbering and GST-aware PDF rendering.
+
+**Safe default:** no `invoice_settings` row or GST seller profile has been configured yet. Checkout remains in `payment_receipt` mode unless the owner explicitly configures a verified tax document mode. No GSTIN, HSN or rates have been invented or seeded.
+
+**Activation gates:** client/CA must confirm Regular vs Composition scheme, GSTIN/state, product HSN/rates/cess, shipping tax treatment, reverse-charge and e-invoice/IRN status, authorised signature method, and invoice timing. RCM and IRN-required checkout are blocked until their workflows are implemented. Credit/debit notes, GST returns and special bill-to/ship-to place-of-supply cases are not implemented.
+
+Implementation notes: [Phase 13 — GST Tax Invoicing](docs/phase13-gst-tax-invoicing.md). This is a technical foundation, not a CA-approved production tax-invoice release.
