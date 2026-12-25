@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { collectionDefinitions } from "../lib/catalogue";
 import { CartHeaderLink } from "./cart-header-link";
+import { HeaderSearchForm } from "./header-search-form";
+import { MobileMenu } from "./mobile-menu";
 
 const informationNavigation = [
   { label: "Our story", href: "/about" },
@@ -43,22 +45,10 @@ export function SiteHeader() {
           </div>
         </details>
         {informationNavigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+        <HeaderSearchForm inputId="desktop-site-search" />
         <CartHeaderLink />
       </nav>
-      <details className="mobile-menu">
-        <summary aria-label="Open navigation menu"><span>Menu</span><span className="menu-mark" aria-hidden="true">+</span></summary>
-        <nav className="mobile-menu-panel" aria-label="Mobile navigation">
-          <Link href="/shop">Shop all</Link>
-          <span className="mobile-nav-label">Collections</span>
-          {collectionDefinitions.map((collection) => <Link key={collection.slug} href={`/collections/${collection.slug}`}>{collection.title}</Link>)}
-          <Link href="/about">Our story</Link>
-          <Link href="/gifting">Gifting</Link>
-          <Link href="/faqs">FAQs</Link>
-          <Link href="/shipping-returns">Shipping &amp; returns</Link>
-          <Link href="/contact">Contact</Link>
-          <CartHeaderLink mobile />
-        </nav>
-      </details>
+      <MobileMenu collections={collectionDefinitions} informationNavigation={informationNavigation} />
     </header>
   );
 }

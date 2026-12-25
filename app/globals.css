@@ -495,3 +495,118 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .product-gallery-main { aspect-ratio: 4 / 4.6; }
   .product-information h1 { font-size: clamp(2.8rem, 12vw, 4rem); }
 }
+
+
+/* Development upgrade — global product search and mobile navigation */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.header-search {
+  display: inline-flex;
+  min-width: 155px;
+  align-items: center;
+  border-bottom: 1px solid rgb(73 43 31 / 32%);
+}
+
+.header-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.45rem 0.35rem;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--espresso);
+  font: inherit;
+  font-size: 0.67rem;
+  letter-spacing: 0.02em;
+}
+
+.header-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.header-search:focus-within {
+  outline: 2px solid var(--espresso);
+  outline-offset: 3px;
+}
+
+.header-search button {
+  display: grid;
+  width: 34px;
+  min-width: 34px;
+  min-height: 36px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--espresso);
+  cursor: pointer;
+  font-size: 1.25rem;
+}
+
+.header-search button:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: -2px;
+}
+
+.mobile-menu summary {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 0.5rem 0.2rem;
+}
+
+.mobile-menu[open] .menu-mark {
+  display: inline-block;
+  transform: rotate(45deg);
+}
+
+.mobile-menu-panel {
+  max-height: min(78vh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-menu-panel a:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .desktop-nav {
+    gap: 0.9rem;
+  }
+
+  .header-search {
+    min-width: 125px;
+  }
+}
+
+@media (max-width: 760px) {
+  .header-search-mobile {
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 0.35rem;
+    padding-inline: 0.25rem;
+    background: rgb(73 43 31 / 4%);
+  }
+
+  .header-search-mobile input {
+    min-height: 44px;
+    padding-inline: 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  .header-search-mobile button {
+    min-height: 44px;
+  }
+}
