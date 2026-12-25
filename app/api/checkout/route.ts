@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "../../../lib/supabase/service";
-import { getCashfreeConfig } from "../../../lib/payments/cashfree";
+import { getRazorpayConfig } from "../../../lib/payments/razorpay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,9 +103,9 @@ export async function POST(request: NextRequest) {
     return failure("Check the name, Indian mobile number, email, address and six-digit PIN.", 400, "INVALID_DELIVERY_DETAILS");
   }
 
-  // Fail closed before creating an order if Cashfree cannot accept the payment yet.
-  if (!getCashfreeConfig()) {
-    return failure("Cashfree payment processing is not configured yet. No order was created.", 503, "PAYMENT_SETUP_REQUIRED");
+  // Fail closed before creating an order when Razorpay server credentials are missing.
+  if (!getRazorpayConfig()) {
+    return failure("Razorpay payment processing is not configured yet. No order was created.", 503, "PAYMENT_SETUP_REQUIRED");
   }
   try {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();

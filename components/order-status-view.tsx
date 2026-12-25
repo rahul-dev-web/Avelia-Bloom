@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PublicOrderStatus } from "../lib/orders/read-status";
-import { CashfreePayButton } from "./cashfree-pay-button";
+import { RazorpayPayButton } from "./razorpay-pay-button";
 import styles from "./order-status.module.css";
 
 export function OrderStatusView({ token, order }: { token: string; order: PublicOrderStatus }) {
@@ -11,6 +11,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
   const [orderStatus, setOrderStatus] = useState(order.order_status);
   const [message, setMessage] = useState("");
   const [reviewRequired, setReviewRequired] = useState(order.gateway_review_required);
+  const [gatewayPaymentStatus, setGatewayPaymentStatus] = useState<string | null>(order.razorpay_payment_status);
   const [checking, setChecking] = useState(false);
   const checkingRef = useRef(false);
 
@@ -20,7 +21,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
     setChecking(true);
     setMessage("");
     try {
-      const response = await fetch("/api/cashfree/verify", {
+      const response = await fetch("/api/razorpay/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ trackingToken: token }),
@@ -29,6 +30,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
         paymentStatus?: string;
         orderStatus?: string;
         reviewRequired?: boolean;
+        gatewayPaymentStatus?: string | null;
         message?: string;
         error?: string;
       };
@@ -36,6 +38,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
       if (typeof body.paymentStatus === "string") setPaymentStatus(body.paymentStatus);
       if (typeof body.orderStatus === "string") setOrderStatus(body.orderStatus);
       setReviewRequired(body.reviewRequired === true);
+      if (body.gatewayPaymentStatus !== undefined) setGatewayPaymentStatus(body.gatewayPaymentStatus);
       setMessage(body.message ?? "Payment status refreshed.");
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "Payment status could not be refreshed.");
@@ -46,7 +49,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
   }, [token]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("cashfree_return") !== "1") return;
+    if (new URLSearchParams(window.location.search).get("razorpay_return") !== "1") return;
     const timer = window.setTimeout(() => {
       void checkPaymentStatus();
     }, 0);
@@ -66,20 +69,24 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
           <div className={styles.statusRow}><span>Payment status</span><strong>{paymentStatus.replaceAll("_", " ")}</strong></div>
           <div className={styles.statusRow}><span>{paymentStatus === "pending" ? "Amount to pay" : "Order total"}</span><strong>{order.currency} {(order.total_paise / 100).toFixed(2)}</strong></div>
 
-          {paymentStatus === "pending" && !reviewRequired ? (
+          {paymentStatus === "pending" && !reviewRequired && gatewayPaymentStatus !== "authorized" ? (
             <div className={styles.form}>
               <h2>Complete your payment</h2>
-              <p className={styles.note}>Use the secure Cashfree checkout. You will return to this page after the payment attempt.</p>
-              <CashfreePayButton trackingToken={token} />
+              <p className={styles.note}>Use the secure Razorpay checkout. You will return to this page after the payment attempt.</p>
+              <RazorpayPayButton trackingToken={token} />
             </div>
+          ) : null}
+
+          {paymentStatus === "pending" && gatewayPaymentStatus === "authorized" ? (
+            <p className={styles.message} role="status">Razorpay has authorised this payment and it is awaiting capture. Do not make another payment. Refresh the status shortly or contact Avelia.</p>
           ) : null}
 
           {paymentStatus === "pending" ? (
             <div className={styles.form}>
               <button type="button" onClick={() => void checkPaymentStatus()} disabled={checking}>
-                {checking ? "Checking with Cashfree…" : "Refresh payment status"}
+                {checking ? "Checking with Razorpay…" : "Refresh payment status"}
               </button>
-              {reviewRequired ? <p className={styles.message} role="alert">Cashfree reported a payment, but the order is held for store reconciliation. Do not pay again. Contact Avelia.</p> : null}
+              {reviewRequired ? <p className={styles.message} role="alert">Razorpay reported a payment, but the order is held for store reconciliation. Do not pay again. Contact Avelia.</p> : null}
               {message ? <p className={styles.message} role="status">{message}</p> : null}
             </div>
           ) : null}
@@ -88,7 +95,7 @@ export function OrderStatusView({ token, order }: { token: string; order: Public
             <p className={styles.message} role="status">
               {reviewRequired
                 ? "A payment was received, but the store needs to reconcile an additional or exceptional payment before fulfilment."
-                : "Payment has been verified automatically by Cashfree. Your order is now paid."}
+                : "Payment has been verified automatically by Razorpay. Your order is now paid."}
             </p>
           ) : null}
           {paymentStatus === "rejected" ? <p className={styles.message} role="alert">This payment attempt was rejected. Contact Avelia before starting another order.</p> : null}

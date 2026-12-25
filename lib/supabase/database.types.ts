@@ -45,6 +45,52 @@ export type Database = {
         }
         Relationships: []
       }
+      cashfree_gateway_events: {
+        Row: {
+          amount_paise: number | null
+          cashfree_order_id: string | null
+          cashfree_payment_id: string | null
+          currency: string | null
+          event_key: string
+          event_type: string
+          id: string
+          payload_sha256: string | null
+          payment_status: string | null
+          processed_at: string | null
+          processing_result: string
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise?: number | null
+          cashfree_order_id?: string | null
+          cashfree_payment_id?: string | null
+          currency?: string | null
+          event_key: string
+          event_type: string
+          id?: string
+          payload_sha256?: string | null
+          payment_status?: string | null
+          processed_at?: string | null
+          processing_result?: string
+          received_at?: string
+        }
+        Update: {
+          amount_paise?: number | null
+          cashfree_order_id?: string | null
+          cashfree_payment_id?: string | null
+          currency?: string | null
+          event_key?: string
+          event_type?: string
+          id?: string
+          payload_sha256?: string | null
+          payment_status?: string | null
+          processed_at?: string | null
+          processing_result?: string
+          received_at?: string
+        }
+        Relationships: []
+      }
       checkout_rate_limits: {
         Row: {
           rate_key_hash: string
@@ -853,6 +899,13 @@ export type Database = {
           order_id: string
           payment_status: string
           proof_storage_path: string | null
+          razorpay_last_checked_at: string | null
+          razorpay_mode: string | null
+          razorpay_order_id: string | null
+          razorpay_order_status: string | null
+          razorpay_paid_at: string | null
+          razorpay_payment_id: string | null
+          razorpay_payment_status: string | null
           reference: string | null
           reference_scope: string | null
           updated_at: string
@@ -881,6 +934,13 @@ export type Database = {
           order_id: string
           payment_status?: string
           proof_storage_path?: string | null
+          razorpay_last_checked_at?: string | null
+          razorpay_mode?: string | null
+          razorpay_order_id?: string | null
+          razorpay_order_status?: string | null
+          razorpay_paid_at?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_payment_status?: string | null
           reference?: string | null
           reference_scope?: string | null
           updated_at?: string
@@ -908,6 +968,13 @@ export type Database = {
           order_id?: string
           payment_status?: string
           proof_storage_path?: string | null
+          razorpay_last_checked_at?: string | null
+          razorpay_mode?: string | null
+          razorpay_order_id?: string | null
+          razorpay_order_status?: string | null
+          razorpay_paid_at?: string | null
+          razorpay_payment_id?: string | null
+          razorpay_payment_status?: string | null
           reference?: string | null
           reference_scope?: string | null
           updated_at?: string
@@ -1084,6 +1151,52 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      razorpay_gateway_events: {
+        Row: {
+          amount_paise: number | null
+          currency: string | null
+          event_key: string
+          event_type: string
+          id: string
+          payload_sha256: string | null
+          payment_status: string | null
+          processed_at: string | null
+          processing_result: string
+          razorpay_order_id: string | null
+          razorpay_payment_id: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paise?: number | null
+          currency?: string | null
+          event_key: string
+          event_type: string
+          id?: string
+          payload_sha256?: string | null
+          payment_status?: string | null
+          processed_at?: string | null
+          processing_result?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          received_at?: string
+        }
+        Update: {
+          amount_paise?: number | null
+          currency?: string | null
+          event_key?: string
+          event_type?: string
+          id?: string
+          payload_sha256?: string | null
+          payment_status?: string | null
+          processed_at?: string | null
+          processing_result?: string
+          razorpay_order_id?: string | null
+          razorpay_payment_id?: string | null
+          received_at?: string
+        }
+        Relationships: []
       }
       shipment_events: {
         Row: {
@@ -1569,19 +1682,6 @@ export type Database = {
         Args: { p_approved: boolean; p_payment_id: string; p_reason?: string }
         Returns: Json
       }
-      confirm_cashfree_payment: {
-        Args: {
-          p_amount_paise: number
-          p_cashfree_order_id: string
-          p_cf_payment_id: string
-          p_currency: string
-          p_event_key: string
-          p_event_type: string
-          p_gateway_status: string
-          p_payload_sha256?: string | null
-        }
-        Returns: Json
-      }
       admin_transition_order: {
         Args: { p_next_status: string; p_note?: string; p_order_id: string }
         Returns: Json
@@ -1626,6 +1726,32 @@ export type Database = {
       complete_notification_outbox: {
         Args: { p_outbox_id: string; p_provider_message_id: string }
         Returns: undefined
+      }
+      confirm_cashfree_payment: {
+        Args: {
+          p_amount_paise: number
+          p_cashfree_order_id: string
+          p_cf_payment_id: string
+          p_currency: string
+          p_event_key: string
+          p_event_type: string
+          p_gateway_status: string
+          p_payload_sha256?: string
+        }
+        Returns: Json
+      }
+      confirm_razorpay_payment: {
+        Args: {
+          p_amount_paise: number
+          p_currency: string
+          p_event_key: string
+          p_event_type: string
+          p_gateway_status: string
+          p_payload_sha256?: string
+          p_razorpay_order_id: string
+          p_razorpay_payment_id: string
+        }
+        Returns: Json
       }
       create_checkout_order: {
         Args: {

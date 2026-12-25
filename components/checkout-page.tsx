@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { formatPrice } from "../lib/catalogue";
 import { useCart } from "./cart-provider";
 import styles from "./checkout-page.module.css";
-import { CashfreePayButton } from "./cashfree-pay-button";
+import { RazorpayPayButton } from "./razorpay-pay-button";
 
 type CheckoutResult = {
   orderNumber: string;
@@ -192,7 +192,7 @@ export function CheckoutPage() {
             <div className={styles.summaryRow}><span>Total to pay</span><strong>{formatPrice(result.totalPaise)}</strong></div>
             <div className={styles.paymentBox}>
               <h3>Secure online payment</h3>
-              <CashfreePayButton trackingToken={result.trackingToken} />
+              <RazorpayPayButton trackingToken={result.trackingToken} />
             </div>
             <Link className="button button-dark" href={"/order/" + result.trackingToken}>Open secure order status</Link>
             <p className={styles.summaryNote}>Keep this secure link private. Anyone with the link can see the limited order status for this order.</p>
@@ -236,7 +236,7 @@ export function CheckoutPage() {
                   <label className={styles.field + " " + styles.fieldWide}>Delivery notes (optional)<textarea name="deliveryNotes" maxLength={500} /></label>
                   <label className={styles.consent}><input type="checkbox" name="whatsappConsent" /> <span>Send me WhatsApp updates about this order (order received, payment confirmation and shipping). No promotional messages. Reply STOP any time to opt out.</span></label>
                 </fieldset>
-                <p className={styles.summaryNote}>Order placement is available only if this PIN has an active owner-approved serviceability rule. Cashfree payment starts after the order is recorded.</p>
+                <p className={styles.summaryNote}>Order placement is available only if this PIN has an active owner-approved serviceability rule. Razorpay payment starts after the order is recorded.</p>
                 <button className={styles.submit} type="submit" disabled={busy || !catalogueReady}>
                   {busy ? "Checking secure order details…" : catalogueReady ? "Place pending-payment order" : "Review unavailable items"}
                 </button>

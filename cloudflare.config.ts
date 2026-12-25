@@ -12,6 +12,9 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      RAZORPAY_KEY_ID: bindings.secret(),
+      RAZORPAY_KEY_SECRET: bindings.secret(),
+      RAZORPAY_WEBHOOK_SECRET: bindings.secret(),
     },
   }),
 });

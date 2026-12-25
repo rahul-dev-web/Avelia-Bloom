@@ -7,6 +7,7 @@ export type PublicOrderStatus = {
   order_status: string;
   payment_status: string;
   gateway_review_required: boolean;
+  razorpay_payment_status: string | null;
   total_paise: number;
   currency: string;
   created_at: string;
@@ -52,6 +53,7 @@ export async function getPublicOrderStatus(token: string): Promise<PublicOrderSt
     order_status: value.order_status,
     payment_status: value.payment_status,
     gateway_review_required: value.gateway_review_required === true,
+    razorpay_payment_status: typeof value.razorpay_payment_status === "string" ? value.razorpay_payment_status : null,
     total_paise: value.total_paise,
     currency: value.currency,
     created_at: value.created_at,
