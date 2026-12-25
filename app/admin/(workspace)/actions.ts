@@ -436,7 +436,6 @@ export async function saveInvoiceSettings(formData: FormData) {
   if (documentType === "tax_invoice" && (registrationType !== "regular" || !sellerGstin || !sellerStateCode ||
       sellerGstin.slice(0,2) !== sellerStateCode || shippingTaxTreatment === "pending_review" ||
       reverseChargeApplicable === null || eInvoiceStatus === "unconfirmed" ||
-      eInvoiceStatus === "required" ||
       (shippingTaxTreatment === "taxable" && (!shippingHsnCode || shippingGstRate === null)))) {
     redirect("/admin/invoices?error=gst-configuration-incomplete");
   }
