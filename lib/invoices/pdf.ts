@@ -27,6 +27,32 @@ function addressLines(value: Json | undefined): string[] {
     .filter(Boolean);
 }
 
+
+function amountInWords(amountPaise: number): string {
+  const small = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  const tens = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  const belowHundred = (n: number): string => n < 20 ? small[n] : [tens[Math.floor(n / 10)], n % 10 ? small[n % 10] : ""].filter(Boolean).join(" ");
+  const underThousand = (n: number): string => {
+    const h = Math.floor(n / 100);
+    const rest = n % 100;
+    return [h ? small[h] + " hundred" : "", rest ? belowHundred(rest) : ""].filter(Boolean).join(" and ");
+  };
+  const whole = Math.floor(amountPaise / 100);
+  const paise = amountPaise % 100;
+  if (!Number.isSafeInteger(amountPaise) || amountPaise < 0) return "Amount unavailable";
+  let remaining = whole;
+  const chunks: string[] = [];
+  for (const [divisor, label] of [[10000000,"crore"],[100000,"lakh"],[1000,"thousand"],[1,""]] as const) {
+    const count = Math.floor(remaining / divisor);
+    if (count) {
+      chunks.push(underThousand(count) + (label ? " " + label : ""));
+      remaining %= divisor;
+    }
+  }
+  const rupees = chunks.length ? chunks.join(" ") : "zero";
+  return (rupees + " rupees" + (paise ? " and " + underThousand(paise) + " paise" : "") + " only").toUpperCase();
+}
+
 function wrap(value: string, max = 92): string[] {
   const words = value.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   if (!words.length) return [""];
@@ -250,7 +276,7 @@ export function renderGstDocument(input: InvoicePdfInput, documentType: GstDocum
     lines.push(...wrap(`${index + 1}. ${name}`).map((value) => ({ value, bold: true })));
     if (descriptors) lines.push(...wrap(descriptors).map((value) => ({ value, size: 8 })));
     lines.push({ value: `HSN: ${text(row.hsn_code)} | Qty: ${qty} ${text(row.uqc_code, "NOS")} | Unit value: ${money(number(row.unit_price_paise))}`, size: 8 });
-    lines.push({ value: `Taxable value: ${money(number(row.taxable_value_paise ?? row.line_total_paise))}` });
+    lines.push({ value: `${isTaxInvoice ? "Taxable value" : "Value of supply"}: ${money(number(row.taxable_value_paise ?? row.line_total_paise))}` });
     if (isTaxInvoice) {
       lines.push({ value: `GST rate: ${number(row.gst_rate).toFixed(2)}% | Cess rate: ${number(row.cess_rate).toFixed(2)}%`, size: 8 });
       if (number(row.cgst_paise) > 0) lines.push({ value: `CGST: ${money(number(row.cgst_paise))}` });
@@ -275,15 +301,23 @@ export function renderGstDocument(input: InvoicePdfInput, documentType: GstDocum
     }
   }
 
-  lines.push({ value: " " }, { value: "TAX SUMMARY", size: 10, bold: true });
-  lines.push({ value: `Taxable value: ${money(number(totals.taxable_value_paise))}` });
-  lines.push({ value: `CGST: ${money(number(totals.cgst_paise))}` });
-  lines.push({ value: `SGST: ${money(number(totals.sgst_paise))}` });
-  lines.push({ value: `IGST: ${money(number(totals.igst_paise))}` });
-  if (number(totals.cess_paise) > 0) lines.push({ value: `Cess: ${money(number(totals.cess_paise))}` });
-  lines.push({ value: `Total tax: ${money(number(totals.tax_total_paise))}` });
+  lines.push({ value: " " });
+  if (isTaxInvoice) {
+    lines.push({ value: "TAX SUMMARY", size: 10, bold: true });
+    lines.push({ value: `Taxable value: ${money(number(totals.taxable_value_paise))}` });
+    lines.push({ value: `CGST: ${money(number(totals.cgst_paise))}` });
+    lines.push({ value: `SGST: ${money(number(totals.sgst_paise))}` });
+    lines.push({ value: `IGST: ${money(number(totals.igst_paise))}` });
+    if (number(totals.cess_paise) > 0) lines.push({ value: `Cess: ${money(number(totals.cess_paise))}` });
+    lines.push({ value: `Total tax: ${money(number(totals.tax_total_paise))}` });
+  } else {
+    lines.push({ value: "VALUE OF SUPPLY", size: 10, bold: true });
+    lines.push({ value: `Goods value: ${money(number(totals.subtotal_paise))}` });
+    lines.push({ value: "No GST is collected separately under the Composition Scheme.", size: 8 });
+  }
   lines.push({ value: `Shipping: ${money(number(totals.shipping_paise))}` });
-  lines.push({ value: `INVOICE TOTAL: ${money(number(totals.total_paise))}`, size: 13, bold: true });
+  lines.push({ value: `TOTAL INVOICE VALUE: ${money(number(totals.total_paise))}`, size: 13, bold: true });
+  lines.push(...wrap(`Amount in words: ${amountInWords(number(totals.total_paise))}`, 84).map((value) => ({ value, size: 8 })));
   lines.push({ value: " " });
   if (isTaxInvoice) {
     lines.push({ value: "For Avelia Bloom", bold: true });
