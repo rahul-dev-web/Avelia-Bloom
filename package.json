@@ -12,24 +12,38 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "verify": "npm run lint && npm run typecheck && npm run build",
-    "test:cloudflare-workers": "node --test cloudflare/avelia-notification-dispatcher/index.test.mjs cloudflare/avelia-support-ai/index.test.mjs"
+    "test:cloudflare-workers": "node --test cloudflare/avelia-notification-dispatcher/index.test.mjs cloudflare/avelia-support-ai/index.test.mjs",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
+    "@vinext/cloudflare": "^1.5.1",
     "next": "^16.5.3",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.9"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.4.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.0"
-  }
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6",
+    "vite-css-modules": "^1.16.1"
+  },
+  "type": "module"
 }
