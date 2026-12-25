@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CartProvider } from "../../../components/cart-provider";
 import { ProductDetail } from "../../../components/product-detail";
 import { SiteFooter } from "../../../components/site-footer";
 import { SiteHeader } from "../../../components/site-header";
@@ -14,7 +15,16 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 }
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = (await getPublishedCatalogue()).find((item) => item.slug === slug);
+  const products = await getPublishedCatalogue();
+  const product = products.find((item) => item.slug === slug);
   if (!product) notFound();
-  return <div className="site-shell"><SiteHeader /><main className="product-page"><ProductDetail product={product} /></main><SiteFooter /></div>;
+  return (
+    <CartProvider products={products}>
+      <div className="site-shell">
+        <SiteHeader />
+        <main className="product-page"><ProductDetail product={product} /></main>
+        <SiteFooter />
+      </div>
+    </CartProvider>
+  );
 }

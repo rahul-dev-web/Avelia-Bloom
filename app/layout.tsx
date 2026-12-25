@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "../components/cart-provider";
-import { getPublishedCatalogue } from "../lib/catalogue-server";
 
 export const metadata: Metadata = {
   title: { default: "AVELIA BLOOM — Carry love, Carry vibe", template: "%s | AVELIA BLOOM" },
@@ -18,7 +17,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const catalogue = await getPublishedCatalogue();
-  return <html lang="en-IN"><body><CartProvider products={catalogue}>{children}</CartProvider></body></html>;
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en-IN"><body><CartProvider products={[]}>{children}</CartProvider></body></html>;
 }
