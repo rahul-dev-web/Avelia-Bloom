@@ -610,3 +610,303 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
     min-height: 44px;
   }
 }
+
+
+/* Development upgrade — product media viewer and purchase panel */
+.product-gallery-main {
+  isolation: isolate;
+}
+
+.product-gallery-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  text-align: left;
+  touch-action: pan-y;
+}
+
+.product-gallery-open:focus-visible {
+  outline: 3px solid var(--espresso);
+  outline-offset: -4px;
+}
+
+.product-gallery-open img {
+  object-fit: contain;
+  user-select: none;
+}
+
+.product-gallery-zoom {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  padding: 0.4rem 0.6rem;
+  background: rgb(248 232 217 / 92%);
+  color: var(--espresso);
+  font-size: 0.61rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.product-gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+  color: var(--muted);
+  font-size: 0.67rem;
+}
+
+.product-gallery-controls button {
+  display: grid;
+  width: 36px;
+  min-height: 36px;
+  place-items: center;
+  border: 1px solid rgb(73 43 31 / 24%);
+  background: transparent;
+  color: var(--espresso);
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.product-gallery-controls button:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: 3px;
+}
+
+.product-lightbox {
+  position: fixed;
+  inset: 0;
+  width: min(100vw, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: rgb(24 19 16 / 96%);
+  color: #fffaf5;
+}
+
+.product-lightbox::backdrop {
+  background: rgb(24 19 16 / 94%);
+}
+
+.product-lightbox-panel {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: clamp(1rem, 3vw, 2.2rem);
+}
+
+.product-lightbox-image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.product-lightbox-image img {
+  object-fit: contain;
+}
+
+.product-lightbox-close {
+  position: absolute;
+  top: max(0.8rem, env(safe-area-inset-top));
+  right: max(0.8rem, env(safe-area-inset-right));
+  z-index: 3;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 250 245 / 50%);
+  background: rgb(24 19 16 / 65%);
+  color: #fffaf5;
+  cursor: pointer;
+  font-size: 1.7rem;
+}
+
+.product-lightbox-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  width: 44px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgb(255 250 245 / 45%);
+  background: rgb(24 19 16 / 65%);
+  color: #fffaf5;
+  cursor: pointer;
+  font-size: 1.2rem;
+  transform: translateY(-50%);
+}
+
+.product-lightbox-previous { left: max(0.7rem, env(safe-area-inset-left)); }
+.product-lightbox-next { right: max(0.7rem, env(safe-area-inset-right)); }
+
+.product-lightbox-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.2rem max(0.2rem, env(safe-area-inset-bottom));
+  color: #f8e8d9;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.product-lightbox-close:focus-visible,
+.product-lightbox-arrow:focus-visible {
+  outline: 2px solid #fffaf5;
+  outline-offset: 3px;
+}
+
+.product-price-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.product-compare-price {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-decoration: line-through;
+}
+
+.product-stock-detail {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.71rem;
+  line-height: 1.6;
+}
+
+.product-sku {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+}
+
+.product-sku span {
+  color: var(--espresso);
+  font-weight: 700;
+}
+
+.product-variant-button {
+  display: grid;
+  justify-items: start;
+  gap: 0.18rem;
+  min-width: 82px;
+}
+
+.product-variant-button small {
+  color: var(--muted);
+  font-size: 0.57rem;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+
+.product-variant-button.is-unavailable {
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+.product-sticky-purchase {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .product-page {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  }
+
+  .product-sticky-purchase {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(73 43 31 / 18%);
+    background: rgb(248 232 217 / 97%);
+    box-shadow: 0 -8px 28px rgb(56 34 25 / 12%);
+    backdrop-filter: blur(12px);
+  }
+
+  .product-sticky-purchase > div {
+    display: grid;
+    min-width: 0;
+    gap: 0.2rem;
+  }
+
+  .product-sticky-purchase > div span {
+    max-width: 46vw;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.6rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .product-sticky-purchase > div strong {
+    color: var(--espresso);
+    font-size: 0.86rem;
+  }
+
+  .product-sticky-purchase button {
+    min-width: 130px;
+    min-height: 46px;
+    padding: 0.7rem 0.9rem;
+    border: 0;
+    background: var(--espresso);
+    color: #fffaf5;
+    cursor: pointer;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .product-sticky-purchase button:disabled {
+    background: #b9ada2;
+    cursor: not-allowed;
+  }
+
+  .product-lightbox-panel {
+    padding: 0.8rem;
+  }
+
+  .product-lightbox-caption {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+  }
+
+  .product-lightbox-arrow {
+    width: 38px;
+    height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-gallery-open,
+  .product-lightbox-arrow,
+  .product-sticky-purchase {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
+  }
+}
