@@ -35,7 +35,8 @@ export function MobileMenu({
         return;
       }
       if (event.key !== "Tab") return;
-      const focusable = Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), summary'));
+      const panel = menu.querySelector<HTMLElement>(".mobile-menu-panel");
+      const focusable = Array.from(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])') ?? []);
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
