@@ -92,3 +92,6 @@
 .stepBack{min-height:48px;padding:.8rem 1rem;border:1px solid var(--espresso);background:transparent;color:var(--espresso);font-size:.78rem;cursor:pointer}
 .stepActions .submit{margin:0;min-width:180px;background:var(--espresso);cursor:pointer}.stepActions .submit:disabled{background:#b9ada2;cursor:not-allowed}.stepActions .back{margin:0}
 @media(max-width:760px){.stepper li{justify-content:center;flex-direction:column;gap:.3rem;font-size:.82rem}.stepActions{align-items:stretch;flex-direction:column-reverse}.stepActions .submit,.stepBack{width:100%}}
+
+.fields{min-width:0;width:100%;margin:0;padding:0;border:0}
+.fields legend{float:none}

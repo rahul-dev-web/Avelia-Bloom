@@ -963,3 +963,7 @@ select:focus-visible {
 @keyframes skeleton-shimmer{to{background-position:-240% 0}}
 @media(max-width:760px){.related-products-grid{grid-template-columns:1fr 1fr}.product-facts dl>div{grid-template-columns:1fr;gap:.25rem}.skeleton-grid{grid-template-columns:1fr 1fr}.skeleton-card{min-height:180px}}
 @media(prefers-reduced-motion:reduce){.skeleton-line,.skeleton-card,.skeleton-card span{animation:none}}
+
+.desktop-nav .cart-drawer-trigger{display:inline-flex;align-items:center;padding:.5rem 0;border-bottom:1px solid transparent;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.desktop-nav .cart-drawer-trigger:hover{border-color:var(--espresso)}
+.mobile-menu-panel .cart-drawer-trigger-mobile{justify-self:start;padding:.35rem 0;color:var(--espresso);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
