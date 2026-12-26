@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type TouchEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { CatalogueProductCard } from "./catalogue-product-card";
+import { ProductDeliveryChecker } from "./product-delivery-checker";
 import { useCart } from "./cart-provider";
 import {
   collectionDefinitions,
@@ -31,7 +33,7 @@ function getInventoryDetail(variant: ProductVariant | undefined) {
   return "Ready to add to your bag.";
 }
 
-export function ProductDetail({ product }: { product: CatalogueProduct }) {
+export function ProductDetail({ product, products }: { product: CatalogueProduct; products: CatalogueProduct[] }) {
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -124,6 +126,7 @@ export function ProductDetail({ product }: { product: CatalogueProduct }) {
   }
 
   return (
+    <>
     <div className="product-detail-layout page-width">
       <section className="product-gallery" aria-label="Product images">
         <div className="product-gallery-main">
@@ -288,8 +291,26 @@ export function ProductDetail({ product }: { product: CatalogueProduct }) {
           </div>
         ) : null}
 
-        <div className="product-detail-note"><p>Product dimensions, fabric and care details will appear here after the specifications are verified.</p></div>
+        <ProductDeliveryChecker />
+        <div className="product-detail-note product-facts">
+          <h2>Product details</h2>
+          <dl>
+            <div><dt>Size &amp; dimensions</dt><dd>Confirmed measurements will be listed here for this design before it is offered for sale.</dd></div>
+            <div><dt>Fabric</dt><dd>Fabric composition and weight will be shown once confirmed for this design.</dd></div>
+            <div><dt>Care</dt><dd>Please follow the care label supplied with the product. Design-specific care instructions will be shown when confirmed.</dd></div>
+          </dl>
+          <p><Link href="/shipping-returns">Delivery, returns &amp; exchanges</Link></p>
+        </div>
       </section>
     </div>
+    {products.filter((item) => item.id !== product.id && item.collectionSlugs.some((slug) => product.collectionSlugs.includes(slug))).length ? (
+      <section className="related-products page-width" aria-labelledby="related-products-heading">
+        <div className="related-products-heading"><p className="eyebrow">Keep exploring</p><h2 id="related-products-heading">You may also like</h2></div>
+        <div className="related-products-grid">
+          {products.filter((item) => item.id !== product.id && item.collectionSlugs.some((slug) => product.collectionSlugs.includes(slug))).slice(0,3).map((item) => <CatalogueProductCard product={item} key={item.id} />)}
+        </div>
+      </section>
+    ) : null}
+    </>
   );
 }

@@ -24,7 +24,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     <CartProvider products={products}>
       <div className="site-shell">
         <SiteHeader />
-        <main className="product-page"><ProductDetail product={product} /></main>
+        <main className="product-page"><ProductDetail product={product} products={products} /></main>
         <SiteFooter />
       </div>
     </CartProvider>
