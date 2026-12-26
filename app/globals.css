@@ -973,10 +973,13 @@ select:focus-visible {
 .site-header {
   position: sticky;
   top: 0;
+  z-index: 60;
   min-height: 82px;
   padding-inline: clamp(1rem, 4.5vw, 4.5rem);
-  background: rgb(248 232 217 / 94%);
-  backdrop-filter: blur(16px);
+  background: rgb(248 232 217 / 98%);
+  /* Keep fixed navigation layers anchored to the viewport, not this sticky header. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow: 0 8px 24px rgb(56 34 25 / 3%);
 }
 .desktop-nav { gap: clamp(1rem, 1.8vw, 1.8rem); }
