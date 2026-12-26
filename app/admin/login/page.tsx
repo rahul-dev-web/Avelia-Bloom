@@ -14,34 +14,51 @@ export const metadata: Metadata = {
 export default function AdminLoginPage() {
   return (
     <main className={styles.page}>
-      <section className={styles.panel} aria-labelledby="admin-access-title">
+      <section className={styles.storyPanel} aria-label="Avelia Bloom owner workspace">
         <Link className={styles.brand} href="/" aria-label="Return to Avelia Bloom storefront">
-          <Image src="/avelia-bloom-logo.webp" alt="Avelia Bloom" width={300} height={70} priority />
+          <Image src="/avelia-bloom-wordmark.jpg" alt="Avelia Bloom" width={320} height={77} priority sizes="(max-width: 760px) 190px, 230px" />
         </Link>
-        <p className={styles.eyebrow}>Private owner workspace</p>
-        <h1 id="admin-access-title">Owner access.</h1>
-        <p className={styles.intro}>
-          Sign in with the email address provisioned for Avelia. Only accounts present in the
-          database-backed owner/admin access list can open this workspace.
-        </p>
-        <div className={styles.status} role="status">
-          <span className={styles.statusDot} aria-hidden="true" />
-          <div>
-            <strong>Protected by Supabase Auth and database roles</strong>
-            <span>No public registration or self-promotion path is available.</span>
-          </div>
+
+        <div className={styles.storyContent}>
+          <p className={styles.storyEyebrow}>THE OWNER DESK</p>
+          <h1>Thoughtful work. A well-run store.</h1>
+          <p>One considered space to look after Avelia Bloom — from products and stock to orders and delivery.</p>
         </div>
-        <Suspense fallback={<p className={styles.formStatus}>Loading secure sign-in…</p>}>
-          <AdminLoginForm />
-        </Suspense>
-        <Link className={styles.returnLink} href="/">
-          <span aria-hidden="true">←</span> Return to the storefront
-        </Link>
-        <p className={styles.securityNote}>
-          Owner accounts must be provisioned out-of-band. A valid sign-in alone does not grant admin access.
-        </p>
+
+        <div className={styles.storyFoot}>
+          <span>PRIVATE WORKSPACE</span>
+          <span>Carry love. Carry vibe.</span>
+        </div>
       </section>
-      <footer className={styles.footer}>AVELIA BLOOM · CARRY LOVE, CARRY VIBE</footer>
+
+      <section className={styles.accessPanel} aria-labelledby="admin-access-title">
+        <div className={styles.accessCard}>
+          <div className={styles.accessHeading}>
+            <p className={styles.eyebrow}>OWNER ACCESS</p>
+            <h2 id="admin-access-title">Welcome back.</h2>
+            <p className={styles.intro}>Enter your approved owner email and we’ll send you a secure sign-in link.</p>
+          </div>
+
+          <div className={styles.status} role="status">
+            <span className={styles.statusIcon} aria-hidden="true">✓</span>
+            <div>
+              <strong>Private by design</strong>
+              <span>Only provisioned owner and admin accounts can continue.</span>
+            </div>
+          </div>
+
+          <Suspense fallback={<p className={styles.formStatus}>Preparing secure sign-in…</p>}>
+            <AdminLoginForm />
+          </Suspense>
+
+          <Link className={styles.returnLink} href="/">
+            <span aria-hidden="true">←</span> Back to the storefront
+          </Link>
+
+          <p className={styles.securityNote}>Your sign-in link is personal. Keep it private and open it in the same browser where you requested it.</p>
+        </div>
+        <footer className={styles.footer}>© {new Date().getFullYear()} AVELIA BLOOM</footer>
+      </section>
     </main>
   );
 }
