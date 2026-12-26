@@ -3,7 +3,6 @@ import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import {
   collectionHighlights,
-  featuredPreviews,
   homepageContent,
 } from "../lib/homepage-content";
 
@@ -20,9 +19,12 @@ export default function Home() {
               <p className="eyebrow">{homepageContent.heroEyebrow}</p>
               <h1 id="hero-title">{homepageContent.heroTitle}</h1>
               <p className="hero-description">{homepageContent.heroBody}</p>
-              <Link className="button button-dark" href="/shop">
-                Explore the edits <span aria-hidden="true">↗</span>
-              </Link>
+              <div className="hero-actions">
+                <Link className="button button-dark" href="#collections">
+                  Explore collections <span aria-hidden="true">↗</span>
+                </Link>
+                <Link className="hero-secondary-link" href="/shop">Shop all <span aria-hidden="true">→</span></Link>
+              </div>
               <p className="hero-caption">Avelia Bloom · Everyday, your way</p>
             </div>
 
@@ -38,7 +40,7 @@ export default function Home() {
                 </span>
               </div>
               <figcaption>
-                Concept illustration · Final product photography to be added
+                Brand concept illustration · Not a product photograph
               </figcaption>
             </figure>
           </div>
@@ -64,7 +66,7 @@ export default function Home() {
               <h2 id="collections-title">A vibe for every version of you.</h2>
             </div>
             <p className="section-aside">
-              Four directions. One everyday essential. Browse each edit; product listings will appear as approved designs are added.
+              Four directions. One everyday essential. Explore each direction. Approved products will appear here when the collection is ready.
             </p>
           </div>
 
@@ -93,42 +95,6 @@ export default function Home() {
                 </div>
               </Link>
             ))}
-          </div>
-        </section>
-
-        <section className="featured-section" id="featured-preview" aria-labelledby="featured-title">
-          <div className="page-width">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">A first look</p>
-                <h2 id="featured-title">A few ideas in the making.</h2>
-              </div>
-              <p className="section-aside">
-                These are layout previews, not live products. Final designs,
-                names, prices and availability will be added after approval.
-              </p>
-            </div>
-
-            <div className="preview-grid">
-              {featuredPreviews.map((item, index) => (
-                <article className="preview-card" key={item.name}>
-                  <div className={`preview-art preview-art-${item.tone}`}>
-                    <div className={`mini-bag preview-bag mini-bag-${item.tone}`}>
-                      <span />
-                      <b>AB</b>
-                    </div>
-                    <span className="preview-index">0{index + 1}</span>
-                  </div>
-                  <div className="preview-card-meta">
-                    <div>
-                      <h3>{item.name}</h3>
-                      <p>{item.descriptor}</p>
-                    </div>
-                    <span className="preview-status">Preview</span>
-                  </div>
-                </article>
-              ))}
-            </div>
           </div>
         </section>
 
