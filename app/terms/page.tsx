@@ -12,7 +12,7 @@ export default function TermsPage() {
         <h2>Orders and payment</h2>
         <p>Submitting checkout details creates an order request. Payment is completed through the payment option presented on the secure order page. An order is treated as paid only after the payment provider confirms the transaction. Do not pay to a personal account or through instructions sent outside the official checkout.</p>
         <h2>Price, delivery charges and taxes</h2>
-        <p>The final payable amount, including applicable taxes and delivery charges, will be shown before payment. Delivery availability and charges depend on the delivery PIN and the store's active service rules. Do not rely on an estimate or price shown elsewhere on the site when it differs from the checkout total.</p>
+        <p>The final payable amount, including applicable taxes and delivery charges, will be shown before payment. Delivery availability and charges depend on the delivery PIN and the store&apos;s active service rules. Do not rely on an estimate or price shown elsewhere on the site when it differs from the checkout total.</p>
         <h2>Delivery and order changes</h2>
         <p>Delivery timing can depend on the destination, carrier operations and events outside our control. Where tracking is available, use the private order-status link provided after checkout. Contact us promptly if your address or order details need correction; changes may not be possible once fulfilment has started.</p>
         <h2>Returns, refunds and consumer rights</h2>

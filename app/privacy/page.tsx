@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <h2>How we use it</h2>
         <p>We use this information to process and support orders, arrange delivery, verify payments, prepare eligible order documents, respond to enquiries, protect the store from misuse and meet applicable legal and accounting requirements.</p>
         <h2>Payments and service partners</h2>
-        <p>Online payments are handled through Razorpay. Payment credentials are entered into the payment provider's checkout; Avelia Bloom uses the payment result and transaction references to manage your order. Delivery details are shared with the courier selected to fulfil your order. Service providers supporting the website, hosting, storage and communications may process information only as needed to provide their services.</p>
+        <p>Online payments are handled through Razorpay. Payment credentials are entered into the payment provider&apos;s checkout; Avelia Bloom uses the payment result and transaction references to manage your order. Delivery details are shared with the courier selected to fulfil your order. Service providers supporting the website, hosting, storage and communications may process information only as needed to provide their services.</p>
         <h2>Browser storage and messages</h2>
         <p>Your shopping bag may be saved in your browser so it remains available when you return. WhatsApp order updates are sent only when you opt in. You can ask us to stop those updates by replying STOP or contacting us.</p>
         <h2>Retention and your choices</h2>
