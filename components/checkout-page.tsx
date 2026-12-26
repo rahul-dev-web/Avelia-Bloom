@@ -181,7 +181,7 @@ export function CheckoutPage() {
   }
 
   function advanceCheckoutStep() {
-    const panel = formRef.current?.querySelector<fieldset>(`[data-checkout-step="${checkoutStep}"]`);
+    const panel = formRef.current?.querySelector<HTMLFieldSetElement>(`[data-checkout-step="${checkoutStep}"]`);
     if (!panel) return;
     const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea"));
     const invalid = fields.find((field) => !field.checkValidity());
