@@ -180,30 +180,43 @@ export function CheckoutPage() {
     }
   }
 
-  function advanceCheckoutStep() {
+  async function advanceCheckoutStep() {
     const panel = formRef.current?.querySelector<HTMLFieldSetElement>(`[data-checkout-step="${checkoutStep}"]`);
     if (!panel) return;
+    if (checkoutStep === 1) {
+      const pin = panel.querySelector<HTMLInputElement>('input[name="pincode"]');
+      const city = panel.querySelector<HTMLInputElement>('input[name="city"]');
+      const state = panel.querySelector<HTMLSelectElement>('select[name="stateCode"]');
+      if (pin?.checkValidity() && (!city?.value.trim() || !state?.value)) {
+        await lookupPostalCode(pin);
+      }
+    }
     const fields = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea"));
     const invalid = fields.find((field) => !field.checkValidity());
     if (invalid) { invalid.reportValidity(); invalid.focus(); return; }
     setCheckoutStep((current) => Math.min(2, current + 1));
   }
 
-  function lookupPostalCode(input: HTMLInputElement) {
+  async function lookupPostalCode(input: HTMLInputElement) {
     const pin = input.value.trim();
-    if (!/^[1-9][0-9]{5}$/.test(pin)) { setPostalMessage(""); return; }
+    if (!/^[1-9][0-9]{5}$/.test(pin)) { setPostalMessage(""); return false; }
     setPostalMessage("PIN details are being checked…");
-    void fetch("/api/postal-code/" + encodeURIComponent(pin), { cache: "no-store" })
-      .then(async (response) => {
-        const body = await response.json() as { city?: string; state?: string; stateCode?: string; error?: string };
-        if (!response.ok || !body.city || !body.state || !body.stateCode) throw new Error(body.error || "City and state could not be found.");
-        const city = formRef.current?.elements.namedItem("city") as HTMLInputElement | null;
-        const state = formRef.current?.elements.namedItem("stateCode") as HTMLSelectElement | null;
-        if (city) city.value = body.city;
-        if (state) state.value = body.stateCode;
-        setPostalMessage(body.city + ", " + body.state + " added. Please check the address.");
-      })
-      .catch((cause: unknown) => setPostalMessage(cause instanceof Error ? cause.message : "Enter city and state manually."))
+    try {
+      const response = await fetch("/api/postal-code/" + encodeURIComponent(pin), { cache: "no-store" });
+      const body = await response.json() as { city?: string; state?: string; stateCode?: string; error?: string };
+      if (!response.ok || !body.city || !body.state || !body.stateCode) throw new Error(body.error || "City and state could not be found.");
+      const currentPin = formRef.current?.elements.namedItem("pincode") as HTMLInputElement | null;
+      if (currentPin?.value.trim() !== pin) return false;
+      const city = formRef.current?.elements.namedItem("city") as HTMLInputElement | null;
+      const state = formRef.current?.elements.namedItem("stateCode") as HTMLSelectElement | null;
+      if (city) city.value = body.city;
+      if (state) state.value = body.stateCode;
+      setPostalMessage(body.city + ", " + body.state + " added. Please check the address.");
+      return true;
+    } catch (cause) {
+      setPostalMessage(cause instanceof Error ? cause.message : "Enter city and state manually.");
+      return false;
+    }
   }
 
   function markInvalidField(event: FormEvent<HTMLFormElement>) {
@@ -247,7 +260,7 @@ export function CheckoutPage() {
                 </fieldset>
                 <fieldset className={styles.fields} data-checkout-step="1" hidden={checkoutStep!==1} disabled={busy}>
                   <legend className={styles.stepTitle}>Delivery address</legend>
-                  <label className={styles.field}>PIN code<input autoComplete="postal-code" name="pincode" inputMode="numeric" pattern="[1-9][0-9]{5}" minLength={6} maxLength={6} aria-describedby="checkout-pincode-help" onBlur={(event)=>lookupPostalCode(event.currentTarget)} required /><small className={styles.fieldHint} id="checkout-pincode-help">Enter your six-digit delivery PIN.</small></label>
+                  <label className={styles.field}>PIN code<input autoComplete="postal-code" name="pincode" inputMode="numeric" pattern="[1-9][0-9]{5}" minLength={6} maxLength={6} aria-describedby="checkout-pincode-help" onBlur={(event)=>{ void lookupPostalCode(event.currentTarget); }} required /><small className={styles.fieldHint} id="checkout-pincode-help">Enter your six-digit delivery PIN.</small></label>
                   {postalMessage ? <p className={styles.postalMessage} role="status">{postalMessage}</p> : null}
                   <label className={styles.field + " " + styles.fieldWide}>Address line 1<input autoComplete="address-line1" name="addressLine1" minLength={4} maxLength={160} required /></label>
                   <label className={styles.field + " " + styles.fieldWide}>Address line 2 (optional)<input autoComplete="address-line2" name="addressLine2" maxLength={160} /></label>
