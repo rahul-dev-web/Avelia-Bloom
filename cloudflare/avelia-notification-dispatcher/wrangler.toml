@@ -9,3 +9,6 @@ crons = ["*/5 * * * *"]
 
 # Configure AVELIA_SITE_URL as a plain Worker variable and CRON_SECRET as a secret.
 # CRON_SECRET must exactly match the storefront's server-only CRON_SECRET.
+
+[vars]
+AVELIA_SITE_URL = "https://avelia-bloom.aveliabloom-official.workers.dev"
